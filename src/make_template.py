@@ -58,9 +58,20 @@ def sample_answers(seed=1):
     return ans
 
 
+def a4_pdf(sheet, path, dpi=200, margin_mm=15):
+    """Kağıdı A4 sayfaya kenar boşluğuyla yerleştirir (yazıcı çerçeveyi kesmesin)."""
+    pw, ph = int(8.27 * dpi), int(11.69 * dpi)
+    m = int(margin_mm / 25.4 * dpi)
+    w = pw - 2 * m
+    h = int(w * sheet.height / sheet.width)
+    page = Image.new("RGB", (pw, ph), "white")
+    page.paste(sheet.convert("RGB").resize((w, h), Image.LANCZOS), (m, m))
+    page.save(path, resolution=float(dpi))
+
+
 if __name__ == "__main__":
     draw_sheet().save("data/template_blank.png")
     draw_sheet(sample_answers()).save("data/template_filled.png")
-    draw_sheet().convert("RGB").save("data/answer_sheet.pdf", resolution=100.0)
+    a4_pdf(draw_sheet(), "data/answer_sheet.pdf")
     print("sample:", sample_answers())
     print("key:   ", C.ANSWER_KEY)
