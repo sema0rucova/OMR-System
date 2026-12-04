@@ -1,17 +1,15 @@
 dosya,q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,q11,q12,q13,q14,q15,q16,q17,q18,q19,q20,not
-kagitA_duz.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,kağıt A: hepsi doğru
-kagitA_sagdan_egik.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,kağıt A: hepsi doğru
-kagitA_los_isik.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,kağıt A: hepsi doğru
+kagitA_duz.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,"kağıt A: hepsi doğru; q5, q12, q18 taşan"
+kagitA_sagdan_egik.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,"kağıt A: hepsi doğru; q5, q12, q18 taşan"
+kagitA_los_isik.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,"kağıt A: hepsi doğru; q5, q12, q18 taşan"
 kagitB_duz.jpg,B,A,B,C,E,A,B,A,C,E,E,E,C,A,D,B,C,C,D,E,kağıt B: 4 yanlış
 kagitB_soldan_egik.jpg,B,A,B,C,E,A,B,A,C,E,E,E,C,A,D,B,C,C,D,E,kağıt B: 4 yanlış
 kagitB_golge.jpg,B,A,B,C,E,A,B,A,C,E,E,E,C,A,D,B,C,C,D,E,kağıt B: 4 yanlış
-kagitC_duz.jpg,B,,D,C,C,A,B,D,,E,E,B,C,A,,B,A,C,A,E,kağıt C: 3 boş + 2 yanlış
-kagitC_yukaridan_egik.jpg,B,,D,C,C,A,B,D,,E,E,B,C,A,,B,A,C,A,E,kağıt C: 3 boş + 2 yanlış
+kagitC_duz.jpg,B,,D,C,C,A,B,D,,E,E,B,C,A,,B,A,C,A,E,"kağıt C: 3 boş + 2 yanlış; q1, q8, q14 taşan"
+kagitC_yukaridan_egik.jpg,B,,D,C,C,A,B,D,,E,E,B,C,A,,B,A,C,A,E,"kağıt C: 3 boş + 2 yanlış; q1, q8, q14 taşan"
 kagitD_duz.jpg,B,A,D,CD,E,A,B,D,C,E,EA,B,C,A,D,B,A,CB,D,E,kağıt D: 3 çift işaret
 kagitD_sagdan_egik.jpg,B,A,D,CD,E,A,B,D,C,E,EA,B,C,A,D,B,A,CB,D,E,kağıt D: 3 çift işaret
 kagitE_duz.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,kağıt E: q7 ve q14 yarım dolu (zor)
 kagitE_soldan_egik.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,kağıt E: q7 ve q14 yarım dolu (zor)
-kagitF_duz.jpg,C,B,D,A,A,E,A,C,E,A,E,B,A,A,D,D,A,B,A,E,"kağıt F: rastgele cevaplar, kurşun kalem"
-kagitF_egik_golge.jpg,C,B,D,A,A,E,A,C,E,A,E,B,A,A,D,D,A,B,A,E,"kağıt F: rastgele cevaplar, kurşun kalem"
-kagitG_duz.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,"kağıt G: taşan/dağınık işaretler (q5, q9, q12, q16)"
-kagitG_sagdan_egik.jpg,B,A,D,C,E,A,B,D,C,E,E,B,C,A,D,B,A,C,D,E,"kağıt G: taşan/dağınık işaretler (q5, q9, q12, q16)"
+kagitF_duz.jpg,C,B,D,A,A,E,A,C,E,A,E,B,A,A,D,D,A,B,A,E,"kağıt F: rastgele cevaplar, kurşun kalem; q3, q10, q17 taşan"
+kagitF_egik_golge.jpg,C,B,D,A,A,E,A,C,E,A,E,B,A,A,D,D,A,B,A,E,"kağıt F: rastgele cevaplar, kurşun kalem; q3, q10, q17 taşan"
