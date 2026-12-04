@@ -18,9 +18,12 @@
 load_gray(path) -> gray                     # RGB -> grayscale, elle
 convolve2d(img, kernel, padding="replicate") -> img
 gaussian_kernel(size, sigma) -> kernel
-gaussian_blur(img, size, sigma) -> img
+gaussian_blur(img, sigma, size=None, padding="replicate", separable=True) -> img
 sobel(img) -> (gx, gy, magnitude, direction)
-threshold_edges(magnitude, t) -> binary
+threshold_edges(magnitude, t=None, relative=False) -> binary   # t=None: Otsu
+edge_map(img, sigma, t=None, relative=False, nms=False) -> (binary, magnitude, threshold)
+non_max_suppression(magnitude, direction) -> magnitude (ince kenar)
+structuring_element(shape='square'|'cross'|'disk', size=3)
 dilate(binary, se) / erode(binary, se) / closing(...) / opening(...)
 find_contours(binary) -> list[np.ndarray]
 find_paper_corners(binary) -> corners       # (4,2), TL,TR,BR,BL   <-- DEVİR NOKTASI

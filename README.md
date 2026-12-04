@@ -9,7 +9,13 @@ Arayüz sözleşmesi: INTERFACE.md
 ## Çalıştırma
     python -m tests.test_preprocess     # ön işleme testleri
     python -m src.demo_preprocess       # outputs/preprocess_demo.png üretir
+    python -m tests.test_edges          # kenar tespiti testleri
+    python -m tests.test_morphology     # morfoloji testleri
+    python -m src.experiments_stage2    # Aşama 2 deneyleri -> outputs/stage2_*.csv (~40 sn)
+    python -m src.figures_stage2        # Aşama 2 şekilleri + outputs/stage2_results.md
 
 ## Durum
 - [x] Aşama 0: kurulum, şablon, arayüz, test veri seti
 - [x] Aşama 1: ön işleme (grayscale, convolution, Gaussian blur) -> src/preprocess.py
+- [x] Aşama 2: kenar tespiti (Sobel, büyüklük/yön, eşikleme, NMS) -> src/edges.py; morfoloji -> src/morphology.py
+      (açıklama ve sonuçlar: report/stage2_notes.md, outputs/stage2_results.md)

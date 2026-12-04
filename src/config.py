@@ -33,3 +33,11 @@ def bubble_center(q, o):
     cx = COL_X0[col] + OPT_X0 + o * OPT_STEP
     cy = GRID_TOP + row * ROW_STEP
     return cx, cy
+
+
+# --- Aşama 2 (kenar tespiti) varsayılanları — deneylerle seçildi (outputs/stage2_results.md) ---
+# NOT: geçicidir; Aşama 3'te köşe hatası ölçülünce gerekirse güncellenecek.
+EDGE_SIGMA = 1.5            # Gaussian blur sigma (ön işleme)
+EDGE_THRESHOLD = None       # None = Otsu (otomatik); sayı verilirse maksimumun oranı
+EDGE_NMS = True             # ince (1 piksel) kenar için non-maximum suppression
+EDGE_CLOSING = ("square", 3)  # küçük kopuklukları kapatan closing yapı elemanı (None = kapalı)
