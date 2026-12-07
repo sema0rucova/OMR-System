@@ -44,6 +44,9 @@ bilinear_sample(img, map_x, map_y, fill) -> görüntü ; nearest_sample(...) ; b
 warp_perspective(gray, corners, out_w=None, out_h=None, target=None, interpolation="bilinear", prefilter="auto", supersample=1, fill=255.0, return_mask=False) -> flat
 # corners: fotoğraftaki KÂĞIT köşeleri (TL,TR,BR,BL). Varsayılan target = a4_paper_corners_in_sheet(); çıktı 850x1100 float64 0-255.
 # prefilter="auto": büyük fotoğrafta blok ortalama (örtüşmeyi önler); köşeler otomatik dönüştürülür.
+save_gray(img, path) ; load_gray_png(path) -> float 0-255            # src/alignment.py
+check_alignment(flat, reference, search=14) -> (report, offsets, ncc, edge)   # offsets (100,2) = gerçek - şablon konumu (px); reference = template_blank
+# report['aligned'] False ise uyar: baloncuk kayması doluluk ölçümünü bozar (Aşama 4: köşe hatası ≈ 1–1.5x baloncuk kayması)
 binarize(flat) -> binary
 read_answers(binary) -> list[str | None]    # 'A'..'E', None = boş, 'AB' = çift işaret
 grade(answers, key) -> dict                 # correct, wrong, blank, invalid, score
