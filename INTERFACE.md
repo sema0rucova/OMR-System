@@ -31,7 +31,10 @@ find_paper_corners(binary) -> corners       # (4,2), TL,TR,BR,BL   <-- DEVİR NO
 
 ### Sama — `src/homography.py`, `src/warp.py`, `src/grade.py`
 ```python
-compute_homography(src_pts, dst_pts) -> H   # (3,3), 8x8 sistem elle çözülür
+target_corners(w=None, h=None) -> (4,2)     # TL,TR,BR,BL = (0,0),(W-1,0),(W-1,H-1),(0,H-1); varsayılan config.WARP_W x WARP_H
+compute_homography(src_pts, dst_pts, normalize=True) -> H   # (3,3), dst ~ H src; 8x8 sistem elle çözülür (Gauss, kısmi pivot)
+apply_homography(H, pts) -> (N,2) ; invert_homography(H) -> H^-1 ; reprojection_error(H, src, dst)
+# Warp için (#21): her çıktı pikseli için kaynak yer = apply_homography(compute_homography(target_corners(), corners), (x,y))
 warp_perspective(gray, corners, out_w, out_h) -> flat   # config.WARP_W x WARP_H
 binarize(flat) -> binary
 read_answers(binary) -> list[str | None]    # 'A'..'E', None = boş, 'AB' = çift işaret
