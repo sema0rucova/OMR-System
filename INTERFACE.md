@@ -40,7 +40,10 @@ a4_paper_corners_in_sheet() -> (4,2)        # KÂĞIT (A4) köşelerinin 850x110
 # çünkü şablon A4'e kenar boşluğuyla basılır (kâğıt şablondan büyüktür). Çıktı yine 850x1100 şablon bölgesidir.
 inverse_map(H, out_w, out_h) -> (map_x, map_y)   # #21: her çıktı pikseli için kaynak (x,y); H: foto->şablon yönü; geçersiz = NaN
 inverse_map_from_corners(corners, out_w, out_h, target) -> (map_x, map_y, H) ; in_bounds(map_x, map_y, src_w, src_h) ; local_scale(map_x, map_y)
-warp_perspective(gray, corners, out_w, out_h) -> flat   # #22 ile tamamlanacak: bilinear interpolasyon + koordinat haritası
+bilinear_sample(img, map_x, map_y, fill) -> görüntü ; nearest_sample(...) ; block_downscale(img, k)
+warp_perspective(gray, corners, out_w=None, out_h=None, target=None, interpolation="bilinear", prefilter="auto", supersample=1, fill=255.0, return_mask=False) -> flat
+# corners: fotoğraftaki KÂĞIT köşeleri (TL,TR,BR,BL). Varsayılan target = a4_paper_corners_in_sheet(); çıktı 850x1100 float64 0-255.
+# prefilter="auto": büyük fotoğrafta blok ortalama (örtüşmeyi önler); köşeler otomatik dönüştürülür.
 binarize(flat) -> binary
 read_answers(binary) -> list[str | None]    # 'A'..'E', None = boş, 'AB' = çift işaret
 grade(answers, key) -> dict                 # correct, wrong, blank, invalid, score

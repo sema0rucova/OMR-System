@@ -16,6 +16,7 @@ Arayüz sözleşmesi: INTERFACE.md
     python -m tests.test_homography     # homografi testleri
     python -m tests.test_warp           # ters eşleme testleri
     python -m src.experiments_stage5    # Aşama 5 deneyleri + şekiller + outputs/stage5_results.md (~15 sn)
+    python -m src.experiments_stage6    # Aşama 6 deneyleri + şekiller + outputs/stage6_results.md (~40 sn)
     python -m src.experiments_stage4    # Aşama 4 deneyleri + şekiller + outputs/stage4_results.md (~4 sn)
 
 ## Durum
@@ -24,4 +25,4 @@ Arayüz sözleşmesi: INTERFACE.md
 - [x] Aşama 2: kenar tespiti (Sobel, büyüklük/yön, eşikleme, NMS) -> src/edges.py; morfoloji -> src/morphology.py
       (açıklama ve sonuçlar: report/stage2_notes.md, outputs/stage2_results.md)
 - [x] Aşama 4 (kısmen): hedef dikdörtgen, DLT 8x8 sistemi, homografi -> src/homography.py (#18–#20); not: report/stage4_notes.md
-- [x] Aşama 5 (kısmen): ters eşleme (#21) -> src/warp.py; not: report/stage5_notes.md  (bilinear interpolasyon #22 sırada)
+- [x] Aşama 5: ters eşleme (#21) ve bilinear interpolasyon (#22) -> src/warp.py; notlar: report/stage5_notes.md, report/stage6_notes.md
