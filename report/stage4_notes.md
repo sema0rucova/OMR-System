@@ -15,6 +15,8 @@ Bunun için dört köşe çiftinden perspektif dönüşümünü (homografi) vere
 ## 2. Yöntem
 
 ### #18 Hedef dikdörtgen
+> **Düzeltme (Aşama 5'te bulundu):** 850×1100 dikdörtgen, A4 kâğıdın değil *şablonun* (basılı siyah çerçevenin) boyutudur. Şablon A4'e kenar boşluğuyla basıldığı için fotoğraftaki KÂĞIT köşeleri `target_corners()`'a değil `a4_paper_corners_in_sheet()`'e (şablon koordinatında (−70.7,−70.7) … (920.7,1330.7)) gönderilmelidir. Ayrıntı: `report/stage5_notes.md` §3.
+
 `config.WARP_W × WARP_H = 850 × 1100` piksel (A4 oranı 1 : 1.294). Hedef köşeler TL, TR, BR, BL = (0,0), (849,0), (849,1099), (0,1099).
 Piksel merkezleri tam sayı koordinatta olduğu için son piksel `w−1`, `h−1`'dir; çıktı tam 850×1100 piksel olur ve kâğıdın kenarları görüntü kenarına oturur.
 

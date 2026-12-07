@@ -34,8 +34,13 @@ find_paper_corners(binary) -> corners       # (4,2), TL,TR,BR,BL   <-- DEVİR NO
 target_corners(w=None, h=None) -> (4,2)     # TL,TR,BR,BL = (0,0),(W-1,0),(W-1,H-1),(0,H-1); varsayılan config.WARP_W x WARP_H
 compute_homography(src_pts, dst_pts, normalize=True) -> H   # (3,3), dst ~ H src; 8x8 sistem elle çözülür (Gauss, kısmi pivot)
 apply_homography(H, pts) -> (N,2) ; invert_homography(H) -> H^-1 ; reprojection_error(H, src, dst)
-# Warp için (#21): her çıktı pikseli için kaynak yer = apply_homography(compute_homography(target_corners(), corners), (x,y))
-warp_perspective(gray, corners, out_w, out_h) -> flat   # config.WARP_W x WARP_H
+a4_paper_corners_in_sheet() -> (4,2)        # KÂĞIT (A4) köşelerinin 850x1100 şablon koordinatındaki yeri (negatif değerler normal)
+# ÖNEMLİ: fotoğrafta bulunan KÂĞIT köşeleri target_corners()'a DEĞİL, a4_paper_corners_in_sheet()'e gönderilir:
+#   H = compute_homography(paper_corners_in_photo, a4_paper_corners_in_sheet())
+# çünkü şablon A4'e kenar boşluğuyla basılır (kâğıt şablondan büyüktür). Çıktı yine 850x1100 şablon bölgesidir.
+inverse_map(H, out_w, out_h) -> (map_x, map_y)   # #21: her çıktı pikseli için kaynak (x,y); H: foto->şablon yönü; geçersiz = NaN
+inverse_map_from_corners(corners, out_w, out_h, target) -> (map_x, map_y, H) ; in_bounds(map_x, map_y, src_w, src_h) ; local_scale(map_x, map_y)
+warp_perspective(gray, corners, out_w, out_h) -> flat   # #22 ile tamamlanacak: bilinear interpolasyon + koordinat haritası
 binarize(flat) -> binary
 read_answers(binary) -> list[str | None]    # 'A'..'E', None = boş, 'AB' = çift işaret
 grade(answers, key) -> dict                 # correct, wrong, blank, invalid, score

@@ -195,3 +195,22 @@ def compute_affine(src_pts, dst_pts):
         b[2 * i], b[2 * i + 1] = dst[i]
     h = solve_linear(A, b)
     return np.array([[h[0], h[1], h[2]], [h[3], h[4], h[5]], [0.0, 0.0, 1.0]])
+
+
+# --------------------------------------------------------------------------
+# Kâğıt (A4) köşelerinin şablon (sheet) koordinatındaki yeri
+# --------------------------------------------------------------------------
+def a4_paper_corners_in_sheet(dpi=200, margin_mm=15):
+    """Fiziksel A4 kâğıdın 4 köşesi (TL, TR, BR, BL), 850x1100 şablonun koordinat sisteminde.
+
+    NEDEN GEREKLİ: şablon, A4 sayfaya kenar boşluğuyla (`make_template.a4_pdf`) yerleştirilir. Yani şablonun
+    siyah çerçevesi kâğıdın KENARI DEĞİL; kâğıt şablondan daha büyüktür. Fotoğrafta bulunan KÂĞIT köşeleri
+    850x1100 dikdörtgenin köşelerine gönderilirse baloncuk ızgarası kayar. Doğru hedef: kâğıt köşeleri -> bu köşeler
+    (negatif koordinatlar normaldir: kâğıt, şablonun dışına taşar). Çıktı yine şablon bölgesi [0,850) x [0,1100)'dir.
+    Sayılar make_template.a4_pdf ile aynı kaynaktan (A4 = 8.27 x 11.69 inç, dpi, kenar boşluğu) türetilir.
+    """
+    pw, ph = int(8.27 * dpi), int(11.69 * dpi)
+    m = int(margin_mm / 25.4 * dpi)
+    s = C.WARP_W / (pw - 2 * m)                       # sayfa pikseli -> şablon pikseli
+    page = np.array([[0, 0], [pw, 0], [pw, ph], [0, ph]], dtype=np.float64)
+    return (page - m) * s

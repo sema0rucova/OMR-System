@@ -1,0 +1,15 @@
+photo,hit_before,hit_after,max_corner_shift_px
+sheetA_dim_light,0.92,1.0,2.0655944914861095
+sheetA_flat,0.8,1.0,1.2147923607331705
+sheetA_right_tilt,0.53,1.0,1.6127068420580457
+sheetB_flat,0.82,1.0,2.0655944914861095
+sheetB_left_tilt,0.53,1.0,2.8808640312236378
+sheetB_shadow,0.68,1.0,2.8808640312236378
+sheetC_flat,0.94,1.0,2.0655944914861095
+sheetC_top_tilt,0.32,1.0,5.1712174760100424
+sheetD_flat,1.0,1.0,0.0
+sheetD_right_tilt,0.97,1.0,1.2147923607331634
+sheetE_flat,0.62,1.0,2.0655944914861095
+sheetE_left_tilt,0.32,1.0,2.5460828638695716
+sheetF_flat,0.7,1.0,4.520653110263815
+sheetF_tilt_shadow,0.73,1.0,4.251354012282441
