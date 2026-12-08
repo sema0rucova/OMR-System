@@ -47,9 +47,19 @@ warp_perspective(gray, corners, out_w=None, out_h=None, target=None, interpolati
 save_gray(img, path) ; load_gray_png(path) -> float 0-255            # src/alignment.py
 check_alignment(flat, reference, search=14) -> (report, offsets, ncc, edge)   # offsets (100,2) = gerçek - şablon konumu (px); reference = template_blank
 # report['aligned'] False ise uyar: baloncuk kayması doluluk ölçümünü bozar (Aşama 4: köşe hatası ≈ 1–1.5x baloncuk kayması)
-binarize(flat) -> binary
-read_answers(binary) -> list[str | None]    # 'A'..'E', None = boş, 'AB' = çift işaret
-grade(answers, key) -> dict                 # correct, wrong, blank, invalid, score
+# src/binarize.py (#24)
+binarize(flat, method="otsu"|"fixed"|"adaptive", t=None, mask=None, size=61, c=0.15) -> binary   # uint8 0/1, 1 = koyu
+otsu_threshold(img, mask=None) -> t ; threshold_fixed(img, t) ; adaptive_threshold(img, size, c) ; local_mean(img, size)
+# src/bubbles.py (#25-#27)
+bubble_roi(q, o, frac=None) -> (cx, cy, r)      # ölçüm diski; r = FILL_DISC_FRAC * BUBBLE_R
+fill_ratio(binary, cx, cy, r) -> float 0..1 ; fill_matrix(binary, frac=None) -> (20, 5)
+decide(oranlar, t_fill=None, rel=None) -> (cevap, durum)    # ('B','ok') | ('','blank') | ('CD','multiple')
+decide_all(matrix, t_fill=None, rel=None) -> (answers[20], statuses[20]) ; answer_area_mask() -> bool (H,W)
+# src/grade.py (#28)
+read_sheet(flat, method="otsu", frac=None, t_fill=None, rel=None) -> (answers, statuses, matrix, binary)   # answers: '' boş, 'B' tek, 'CD' çoklu
+grade(answers, statuses, key=None) -> dict      # per_question, correct, wrong, blank, invalid (çoklu işaret), score, max_score, percent
+grade_sheet(flat, key=None, **kw) -> (result, answers, statuses, matrix, binary) ; format_report(result, answers)
+load_ground_truth(path) -> {foto: [20 str]} ; compare_with_ground_truth(answers, truth) -> (ok[20], doğruluk)
 ```
 
 ## Ortak

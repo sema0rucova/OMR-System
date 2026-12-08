@@ -1,0 +1,15 @@
+photo,read_correct,read_wrong,read_blank,read_invalid,read_score,true_correct,true_wrong,true_blank,true_invalid,true_score,question_acc,misread
+sheetA_flat,20,0,0,0,20,20,0,0,0,20,1.0,
+sheetA_right_tilt,20,0,0,0,20,20,0,0,0,20,1.0,
+sheetA_dim_light,20,0,0,0,20,20,0,0,0,20,1.0,
+sheetB_flat,16,4,0,0,16,16,4,0,0,16,1.0,
+sheetB_left_tilt,16,4,0,0,16,16,4,0,0,16,1.0,
+sheetB_shadow,16,4,0,0,16,16,4,0,0,16,1.0,
+sheetC_flat,15,2,3,0,15,15,2,3,0,15,1.0,
+sheetC_top_tilt,15,2,3,0,15,15,2,3,0,15,1.0,
+sheetD_flat,17,0,0,3,17,17,0,0,3,17,1.0,
+sheetD_right_tilt,17,0,0,3,17,17,0,0,3,17,1.0,
+sheetE_flat,20,0,0,0,20,20,0,0,0,20,1.0,
+sheetE_left_tilt,19,0,1,0,19,20,0,0,0,20,0.95,q7:-≠B
+sheetF_flat,7,13,0,0,7,7,13,0,0,7,1.0,
+sheetF_tilt_shadow,7,13,0,0,7,7,13,0,0,7,1.0,

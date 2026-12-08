@@ -23,8 +23,10 @@ OPT_STEP = 52                                 # şıklar arası mesafe
 # Hardcoded cevap anahtarı (index = soru no - 1)
 ANSWER_KEY = list("BADCEABDCEEBCADBACDE")
 
-# Karar eşikleri (Sama ayarlayacak)
-FILL_THRESHOLD = 0.45                         # bundan dolu -> işaretli sayılır
+# Karar eşikleri (Sama ayarlayacak; değerler outputs/stage8_results.md deneylerinden)
+FILL_THRESHOLD = 0.40                         # bundan dolu -> işaretli sayılır (plato ortası; stage8_results.md Tablo 3-4)
+FILL_DISC_FRAC = 0.6                          # doluluk ölçüm diskinin yarıçapı = FILL_DISC_FRAC * BUBBLE_R (2 px halka dışarıda kalır)
+FILL_REL = 0.7                                # ikinci şık, en dolunun bu oranından fazla doluysa -> çoklu işaret
 
 
 def bubble_center(q, o):
