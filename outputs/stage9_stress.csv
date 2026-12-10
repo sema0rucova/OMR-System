@@ -1,0 +1,67 @@
+base,degradation,status,read_acc,exact,seconds,note
+sheetD_flat,orijinal,ok,1.0,1,4.102132797241211,
+sheetD_flat,gürültü σ=10,ok,1.0,1,4.468738079071045,
+sheetD_flat,gürültü σ=25,ok,1.0,1,4.366469144821167,
+sheetD_flat,gürültü σ=50,ok,1.0,1,4.719837427139282,
+sheetD_flat,tuz-biber %5,ok,1.0,1,4.234531879425049,
+sheetD_flat,bulanık σ=2,ok,1.0,1,7.9509804248809814,
+sheetD_flat,bulanık σ=4,şablon eşleşmedi,nan,0,4.650824308395386,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.40
+sheetD_flat,bulanık σ=6,şablon eşleşmedi,nan,0,4.8472723960876465,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.31
+sheetD_flat,karanlık ×0.5,ok,1.0,1,4.63526725769043,
+sheetD_flat,karanlık ×0.25,ok,1.0,1,4.161412239074707,
+sheetD_flat,karanlık ×0.12,ok,1.0,1,4.219801425933838,
+sheetD_flat,parlak/soluk (kontrast ×0.4),ok,1.0,1,4.3466644287109375,
+sheetD_flat,gölge %50,ok,1.0,1,4.48270320892334,
+sheetD_flat,gölge %80,ok,1.0,1,3.9882686138153076,
+sheetD_flat,düşük çözünürlük 480,ok,1.0,1,6.80939245223999,
+sheetD_flat,düşük çözünürlük 320,şablon eşleşmedi,nan,0,3.1624462604522705,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.45
+sheetD_flat,düşük çözünürlük 200,şablon eşleşmedi,nan,0,5.163514614105225,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.28
+sheetD_flat,90° döndürülmüş,ok,1.0,1,11.63523817062378,Kâğıt dönük çekilmiş; köşe sırası 3 adım kaydırıldı.
+sheetD_flat,180° döndürülmüş,ok,1.0,1,11.201904773712158,Kâğıt dönük çekilmiş; köşe sırası 2 adım kaydırıldı.
+sheetD_flat,köşe kapalı (nesne),şablon eşleşmedi,nan,0,6.889772653579712,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.21
+sheetD_flat,üst kenar kadraj dışı (%25 kırpma),şablon eşleşmedi,nan,0,6.519777297973633,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.20
+sheetD_flat,kâğıt yok (düz doku),şablon eşleşmedi,nan,0,7.221682548522949,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.16
+sheetB_left_tilt,orijinal,ok,1.0,1,6.466448068618774,
+sheetB_left_tilt,gürültü σ=10,ok,1.0,1,6.524440765380859,
+sheetB_left_tilt,gürültü σ=25,ok,1.0,1,4.082054138183594,
+sheetB_left_tilt,gürültü σ=50,ok,1.0,1,3.2839057445526123,
+sheetB_left_tilt,tuz-biber %5,ok,1.0,1,3.2447268962860107,
+sheetB_left_tilt,bulanık σ=2,ok,1.0,1,5.431046724319458,
+sheetB_left_tilt,bulanık σ=4,şablon eşleşmedi,nan,0,3.260857343673706,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.41
+sheetB_left_tilt,bulanık σ=6,şablon eşleşmedi,nan,0,3.239593744277954,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.32
+sheetB_left_tilt,karanlık ×0.5,ok,1.0,1,3.139387845993042,
+sheetB_left_tilt,karanlık ×0.25,ok,1.0,1,3.134718656539917,
+sheetB_left_tilt,karanlık ×0.12,ok,1.0,1,3.317612409591675,
+sheetB_left_tilt,parlak/soluk (kontrast ×0.4),ok,1.0,1,3.068528413772583,
+sheetB_left_tilt,gölge %50,ok,1.0,1,3.3663830757141113,
+sheetB_left_tilt,gölge %80,ok,1.0,1,2.8439669609069824,
+sheetB_left_tilt,düşük çözünürlük 480,ok,1.0,1,5.775448560714722,
+sheetB_left_tilt,düşük çözünürlük 320,şablon eşleşmedi,nan,0,3.366957187652588,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.48
+sheetB_left_tilt,düşük çözünürlük 200,şablon eşleşmedi,nan,0,3.1012096405029297,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.31
+sheetB_left_tilt,90° döndürülmüş,ok,1.0,1,4.811300039291382,Kâğıt dönük çekilmiş; köşe sırası 3 adım kaydırıldı.
+sheetB_left_tilt,180° döndürülmüş,ok,1.0,1,5.08047342300415,Kâğıt dönük çekilmiş; köşe sırası 2 adım kaydırıldı.
+sheetB_left_tilt,köşe kapalı (nesne),ok,1.0,1,2.680518388748169,
+sheetB_left_tilt,üst kenar kadraj dışı (%25 kırpma),şablon eşleşmedi,nan,0,2.8021087646484375,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.19
+sheetB_left_tilt,kâğıt yok (düz doku),şablon eşleşmedi,nan,0,3.106447219848633,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.16
+sheetF_tilt_shadow,orijinal,ok,1.0,1,3.3539342880249023,
+sheetF_tilt_shadow,gürültü σ=10,ok,1.0,1,3.281548500061035,
+sheetF_tilt_shadow,gürültü σ=25,ok,1.0,1,3.306067943572998,
+sheetF_tilt_shadow,gürültü σ=50,ok,1.0,1,3.369197368621826,"Okuması belirsiz sorular (yarım dolu işaret): 5, 7"
+sheetF_tilt_shadow,tuz-biber %5,ok,1.0,1,2.8733768463134766,
+sheetF_tilt_shadow,bulanık σ=2,ok,1.0,1,4.926710367202759,
+sheetF_tilt_shadow,bulanık σ=4,şablon eşleşmedi,nan,0,3.143477439880371,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.42
+sheetF_tilt_shadow,bulanık σ=6,şablon eşleşmedi,nan,0,2.7124264240264893,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.32
+sheetF_tilt_shadow,karanlık ×0.5,ok,1.0,1,2.5616042613983154,
+sheetF_tilt_shadow,karanlık ×0.25,ok,1.0,1,2.7245068550109863,
+sheetF_tilt_shadow,karanlık ×0.12,ok,1.0,1,3.308464765548706,
+sheetF_tilt_shadow,parlak/soluk (kontrast ×0.4),ok,1.0,1,3.325328826904297,"Okuması belirsiz sorular (yarım dolu işaret): 5, 7"
+sheetF_tilt_shadow,gölge %50,ok,1.0,1,3.2077019214630127,
+sheetF_tilt_shadow,gölge %80,ok,1.0,1,2.604689598083496,
+sheetF_tilt_shadow,düşük çözünürlük 480,ok,1.0,1,4.545890808105469,
+sheetF_tilt_shadow,düşük çözünürlük 320,şablon eşleşmedi,nan,0,2.666006565093994,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.48
+sheetF_tilt_shadow,düşük çözünürlük 200,şablon eşleşmedi,nan,0,2.8567492961883545,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.33
+sheetF_tilt_shadow,90° döndürülmüş,ok,1.0,1,5.52946138381958,Kâğıt dönük çekilmiş; köşe sırası 3 adım kaydırıldı.
+sheetF_tilt_shadow,180° döndürülmüş,ok,1.0,1,4.899885654449463,Kâğıt dönük çekilmiş; köşe sırası 2 adım kaydırıldı.
+sheetF_tilt_shadow,köşe kapalı (nesne),şablon eşleşmedi,nan,0,2.870626449584961,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.17
+sheetF_tilt_shadow,üst kenar kadraj dışı (%25 kırpma),şablon eşleşmedi,nan,0,3.579741954803467,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.18
+sheetF_tilt_shadow,kâğıt yok (düz doku),şablon eşleşmedi,nan,0,3.6253058910369873,Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik 0.16

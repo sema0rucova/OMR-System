@@ -1,0 +1,6 @@
+method,errors,acc
+otsu (cevap alanı),0,1.0
+"yerel ortalama (61, c=0.15)",0,1.0
+sabit 128,15,0.9464285714285714
+sabit 100,121,0.5678571428571428
+sabit 160,0,1.0

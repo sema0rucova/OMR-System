@@ -55,3 +55,5 @@ Girdi: #23'teki 14 düz sayfa (kaba demo köşeleriyle; hizalama kayması ≈ 5 
 
 ## 8. Şekiller
 `outputs/stage8_fig1_binarization.png` (3 koşulda 4 görünüm), `fig2_fill_ratios` (oran dağılımı), `fig3_parameter_sweeps` (eşik × disk × rel), `fig4_shift_robustness` (kayma dayanıklılığı), `fig5_graded_overlay` (uçtan uca örnek). Altyazılar şekillerin içindedir.
+
+> **Update (Stage 9):** the default binarisation was later changed from Otsu to adaptive local mean because Otsu failed silently under gradient shadows; see `report/stage9_notes.md`. Numbers above are the Otsu-era results.
