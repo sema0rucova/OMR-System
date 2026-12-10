@@ -26,6 +26,7 @@ ANSWER_KEY = list("BADCEABDCEEBCADBACDE")
 # Karar eşikleri (Sama ayarlayacak; değerler outputs/stage8_results.md deneylerinden)
 FILL_THRESHOLD = 0.40                         # bundan dolu -> işaretli sayılır (plato ortası; stage8_results.md Tablo 3-4)
 FILL_DISC_FRAC = 0.6                          # doluluk ölçüm diskinin yarıçapı = FILL_DISC_FRAC * BUBBLE_R (2 px halka dışarıda kalır)
+BINARIZE_METHOD = "adaptive"                  # 'otsu' | 'adaptive' | 'fixed'; adaptive: gölgeye dayanıklı (Aşama 9 stres testi), Otsu'dan ~0.02 s yavaş
 FILL_REL = 0.7                                # ikinci şık, en dolunun bu oranından fazla doluysa -> çoklu işaret
 
 

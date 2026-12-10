@@ -13,7 +13,7 @@
 
 ## Fonksiyon imzaları
 
-### Roujina — `src/preprocess.py`, `src/edges.py`, `src/contour.py`
+### Roujina — `src/preprocess.py`, `src/edges.py`
 ```python
 load_gray(path) -> gray                     # RGB -> grayscale, elle
 convolve2d(img, kernel, padding="replicate") -> img
@@ -25,8 +25,6 @@ edge_map(img, sigma, t=None, relative=False, nms=False) -> (binary, magnitude, t
 non_max_suppression(magnitude, direction) -> magnitude (ince kenar)
 structuring_element(shape='square'|'cross'|'disk', size=3)
 dilate(binary, se) / erode(binary, se) / closing(...) / opening(...)
-find_contours(binary) -> list[np.ndarray]
-find_paper_corners(binary) -> corners       # (4,2), TL,TR,BR,BL   <-- DEVİR NOKTASI
 ```
 
 ### Sama — `src/homography.py`, `src/warp.py`, `src/grade.py`
@@ -62,9 +60,22 @@ grade_sheet(flat, key=None, **kw) -> (result, answers, statuses, matrix, binary)
 load_ground_truth(path) -> {foto: [20 str]} ; compare_with_ground_truth(answers, truth) -> (ok[20], doğruluk)
 ```
 
-## Ortak
+### Köşe bulma ve ana akış (#14–#17, #29) — `src/contours.py`, `src/paper.py`, `src/register.py`, `src/main.py`
 ```python
-main.py:  python -m src.main data/photos/ornek.jpg  ->  puan + soru bazlı rapor
+# contours.py
+label_components(binary, connectivity=8) -> (labels, n) ; largest_components(labels, n, count=3) ; convex_hull(points) -> (M,2)
+polygon_area(poly) ; best_quadrilateral(hull) -> (4,2) ; order_corners(quad) -> TL,TR,BR,BL ; fit_line_robust(points, tol) ; intersect_lines(l1, l2)
+# paper.py
+detect_paper(gray, work_side=640, refine=True) -> dict(corners, corners_crude, scale, ... )   # corners orijinal çözünürlükte (4,2); PaperNotFound atar
+find_paper_corners(gray) -> corners
+# register.py  (ince kayıt: baskı geometrisini telafi eder)
+refine_registration(gray, corners, reference, iters=1) -> (flat, info)
+# main.py
+process_gray(gray, key=None, corners=None, refine=True, method=None) -> dict(corners, rotation, flat, answers, statuses, matrix, grade, alignment, uncertain, warnings, seconds)
+process_file(path, ...) ; SheetMismatch (şablon eşleşmedi) ; PaperNotFound (kâğıt bulunamadı)
+# CLI: python -m src.main foto.jpg [foto2 ...] [--key ABCD...] [--out klasör] [--corners x,y,...] [--no-refine] [--method otsu|adaptive|fixed] [--json]
+#      hata durumunda çıkış kodu 2 ve stderr'de anlaşılır mesaj
+# config.BINARIZE_METHOD = "adaptive" (varsayılan; Otsu gölgede sessizce yanlış okur)
 ```
 
 ## Çok önemli

@@ -1,0 +1,9 @@
+# Runtime (the image-processing code itself uses only NumPy; Pillow is used for file I/O and drawing the answer sheet)
+numpy>=1.26
+Pillow>=10.0
+
+# Experiments and figures only (not needed to grade a photo)
+matplotlib>=3.8
+
+# Tests only: independent cross-checks against reference implementations (never imported from src/)
+scipy>=1.11

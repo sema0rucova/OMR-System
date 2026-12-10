@@ -1,37 +1,87 @@
-# ID8 - Automated OMR System
+# ID8 – Automated OMR System (CENG471 term project)
 
-Python + NumPy; hazır görüntü işleme kütüphanesi (cv2, skimage, scipy.ndimage) YOK.
-PIL sadece dosya okuma/yazma ve şablon çizimi için.
+Reads a **photo** of a printed 20-question multiple-choice answer sheet (5 options, A–E), finds the paper, flattens it,
+detects which bubbles are filled and prints the score.
+Everything between "pixels in" and "score out" is implemented by hand with **NumPy** — no OpenCV, scikit-image or
+`scipy.ndimage` in `src/` (Pillow is used only to read/write image files and to draw the printable sheet; SciPy is used only
+inside `tests/` as an independent reference).
 
-Yapı: src/ (kod), data/ (şablon, fotoğraflar), outputs/ (ara çıktılar), report/ (rapor)
-Arayüz sözleşmesi: INTERFACE.md
+```
+photo ──► gray ──► blur ► Sobel ► NMS ► Otsu ► closing ──► components ► hull ► best quad ► line fit ──► 4 corners
+                                                                                                           │
+score ◄── grade ◄── decide ◄── fill ratio ◄── binarize ◄── fine registration ◄── warp (H⁻¹, bilinear) ◄──┘
+```
 
-## Çalıştırma
-    python -m tests.test_preprocess     # ön işleme testleri
-    python -m src.demo_preprocess       # outputs/preprocess_demo.png üretir
-    python -m tests.test_edges          # kenar tespiti testleri
-    python -m tests.test_morphology     # morfoloji testleri
-    python -m src.experiments_stage2    # Aşama 2 deneyleri -> outputs/stage2_*.csv (~40 sn)
-    python -m src.figures_stage2        # Aşama 2 şekilleri + outputs/stage2_results.md
-    python -m tests.test_homography     # homografi testleri
-    python -m tests.test_warp           # ters eşleme + bilinear testleri
-    python -m tests.test_alignment      # hizalama kontrolü testleri
-    python -m tests.test_binarize       # ikilileştirme testleri
-    python -m tests.test_bubbles        # baloncuk ROI / doluluk / karar testleri
-    python -m tests.test_grade          # okuma + notlandırma testleri
-    python -m src.experiments_stage5    # Aşama 5 deneyleri + şekiller + outputs/stage5_results.md (~15 sn)
-    python -m src.experiments_stage6    # Aşama 6 deneyleri + şekiller + outputs/stage6_results.md (~40 sn)
-    python -m src.experiments_stage8    # #24–#28: ikilileştirme, doluluk, karar, notlandırma (~10 sn; önce experiments_stage7)
-    python -m src.grade outputs/flat/sheetD_flat_flat.png   # tek düz sayfayı oku ve notlandır
-    python -m src.experiments_stage7    # #23: düz görüntüleri outputs/flat/'a kaydet + hizalama (~80 sn)
-    python -m src.experiments_stage4    # Aşama 4 deneyleri + şekiller + outputs/stage4_results.md (~4 sn)
+## Quick start
+```bash
+pip install -r requirements.txt            # numpy, Pillow (+ matplotlib for experiments, scipy for tests)
+python -m src.main data/photos/sheetD_right_tilt.jpg
+python -m src.main data/photos/*.jpg --out outputs/demo      # also saves flattened sheet, binary image, marked result, corners
+python -m src.main photo.jpg --key BADCEABDCEEBCADBACDE --json
+```
+Example output (sheet with 3 intentional double marks):
+```
+Correct: 17  Wrong: 0  Blank: 0  Invalid (multiple marks): 3        # (printed in Turkish by the program)
+Score: 17 / 20  (85%)
+```
+Options: `--key` (20 letters, default `config.ANSWER_KEY`), `--corners x1,y1,...,x4,y4` (skip automatic paper detection),
+`--no-refine` (skip fine registration), `--method otsu|adaptive|fixed`, `--out DIR`, `--json`.
+Exit code 2 and a clear message (not a traceback) if the paper is not found, the sheet does not match the template or the file is unreadable.
 
-## Durum
-- [x] Aşama 0: kurulum, şablon, arayüz, test veri seti
-- [x] Aşama 1: ön işleme (grayscale, convolution, Gaussian blur) -> src/preprocess.py
-- [x] Aşama 2: kenar tespiti (Sobel, büyüklük/yön, eşikleme, NMS) -> src/edges.py; morfoloji -> src/morphology.py
-      (açıklama ve sonuçlar: report/stage2_notes.md, outputs/stage2_results.md)
-- [x] Aşama 4 (kısmen): hedef dikdörtgen, DLT 8x8 sistemi, homografi -> src/homography.py (#18–#20); not: report/stage4_notes.md
-- [x] Aşama 5: ters eşleme (#21) ve bilinear interpolasyon (#22) -> src/warp.py; notlar: report/stage5_notes.md, report/stage6_notes.md
-- [x] Aşama 5 (#23): düz görüntüyü kaydet + şablonla hizayı ölç -> src/alignment.py; not: report/stage7_notes.md; düz görüntüler outputs/flat/
-- [x] Aşama 6 (#24–#28): ikilileştirme (src/binarize.py), baloncuk ROI/doluluk/karar (src/bubbles.py), notlandırma (src/grade.py); not: report/stage8_notes.md
+Print the sheet from `data/answer_sheet.pdf` (A4, 100 % scale, 15 mm margins), mark it with a dark pen/pencil, photograph it.
+The answer key lives in `src/config.py`.
+
+## Repository layout
+| Path | What it does | Task |
+|---|---|---|
+| `src/preprocess.py` | grayscale, 2-D convolution, Gaussian blur, padding, shrink | #6–#9 |
+| `src/edges.py` | Sobel, magnitude/direction, Otsu threshold, non-maximum suppression, `edge_map` | #10–#12 |
+| `src/morphology.py` | structuring elements, dilation, erosion, opening, closing | #13 |
+| `src/contours.py` | connected components, convex hull (Andrew), best quadrilateral, line fitting | #14–#15 |
+| `src/paper.py` | `find_paper_corners` / `detect_paper` (TL, TR, BR, BL), `PaperNotFound` | #15–#17 |
+| `src/homography.py` | target rectangle, DLT 8×8 system with Hartley normalization, own Gauss solver | #18–#20 |
+| `src/warp.py` | inverse mapping, bilinear interpolation, anti-alias prefilter, `warp_perspective` | #21–#22 |
+| `src/alignment.py` | save flattened sheet, per-bubble template matching, alignment report | #23 |
+| `src/register.py` | fine registration: corrects print scale/offset from the template rings | (extra) |
+| `src/binarize.py` | fixed / Otsu / local-mean (integral image) thresholding | #24 |
+| `src/bubbles.py` | bubble ROI, fill ratio, decision rule (blank / single / multiple) | #25–#27 |
+| `src/grade.py` | answers → score, report, ground-truth comparison | #28 |
+| `src/main.py` | end-to-end command line | #29 |
+| `src/make_template.py`, `src/config.py` | answer-sheet template, geometry and all tunable parameters | – |
+| `src/experiments_stage*.py`, `src/figures_stage2.py` | experiments → `outputs/*.csv`, `outputs/*.png`, `outputs/stage*_results.md` | #30–#31 |
+| `tests/` | 180 tests (`python -m tests.run_all`, ~2 min; no pytest needed) | – |
+| `data/` | `photos/` (14 test photos), `ground_truth.csv`, template, printable PDF | – |
+| `report/` | per-stage technical notes (drafts of the report sections) | – |
+| `INTERFACE.md` | data formats and function signatures between modules | – |
+
+Conventions: gray image = `float64 (H,W)` in 0–255; binary = `uint8` 0/1 (1 = dark); corners = `(4,2)` array of `(x=col, y=row)` in order TL, TR, BR, BL.
+Code comments and docstrings are in Turkish (team language); this README and the report are in English.
+
+## Results (14 test photos, 280 questions)
+| Check | Result |
+|---|---|
+| Answers read correctly (end to end) | 280 / 280 (100 %), 14 / 14 exact scores |
+| Mean template misalignment after fine registration | 0.57 px (14 / 14 sheets aligned) |
+| Run time per photo (12 MP phone photo / 1 MP) | ≈ 4–6 s / ≈ 3–4 s on 2 vCPU (1 core used), incl. Python start-up |
+| Noise σ = 50, 5 % salt-and-pepper, brightness × 0.12, contrast × 0.4 | still 100 % |
+| Gradient shadow (80 % darker on one side) | 100 % with the default local threshold (Otsu fails: 50 %) |
+| Blur σ ≥ 4 px, resolution ≤ 320 px, top edge cropped out, no paper (and a covered corner in 2 of 3 photos) | clear error message, never a silent wrong score (66 stress runs: 46 correct, 20 errors, 0 silent misreads) |
+
+**Caveat:** parameters and design choices were made on the same 14 photos (no independent test set), so accuracy on new sheets may be lower.
+Details, tables and figures: `outputs/stage*_results.md`, `report/stage*_notes.md`.
+
+## Reproducing the experiments
+```bash
+python -m tests.run_all                     # all tests (~2 min)
+python -m src.experiments_stage2            # edge/morphology experiments (~40 s) + python -m src.figures_stage2
+python -m src.experiments_stage4            # homography; stage5/6/7: warp, interpolation, alignment (flats saved to outputs/flat/)
+python -m src.experiments_stage8            # binarization / fill / decision (needs outputs/flat/ from stage7)
+python -m src.experiments_stage3            # paper corners + fine registration comparison (~75 s)
+python -m src.experiments_stage9 e2e|params|stress|geometry|report   # end-to-end, sensitivity, stress tests, report tables
+```
+Tested with Python 3.13, NumPy 2.5, Pillow 12.3, Matplotlib 3.11, SciPy 1.18 on Linux (2 vCPU, 7 GB RAM).
+
+## External components and attribution
+- NumPy (arrays), Pillow (file I/O, drawing the printable sheet), Matplotlib (figures), SciPy (tests only).
+- No third-party OMR code or pretrained model was used. Related open-source projects (OMRChecker, PyImageSearch tutorial) were read for orientation only; see the report's related-work section.
+- Algorithms follow standard references (Gonzalez & Woods; Hartley & Zisserman; Otsu 1979; Andrew 1979); full list in the report.

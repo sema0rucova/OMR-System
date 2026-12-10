@@ -15,14 +15,15 @@ from . import config as C
 CORRECT, WRONG, BLANK, INVALID = "correct", "wrong", "blank", "invalid"
 
 
-def read_binary(flat, method="otsu", size=61, c=0.15, t=None):
+def read_binary(flat, method=None, size=61, c=0.15, t=None):
     """Düz gri sayfa -> ikili görüntü. 'otsu' eşiği yalnızca cevap alanından hesaplanır (çerçeve/başlık eşiği bozmasın)."""
+    method = C.BINARIZE_METHOD if method is None else method
     if method == "otsu":
         return Bz.binarize(flat, "otsu", t=t, mask=Bu.answer_area_mask(flat.shape))
     return Bz.binarize(flat, method, t=t, size=size, c=c)
 
 
-def read_sheet(flat, method="otsu", frac=None, t_fill=None, rel=None, **bin_kw):
+def read_sheet(flat, method=None, frac=None, t_fill=None, rel=None, **bin_kw):
     """Düz gri sayfa -> (answers[20 str], statuses[20 str], matrix (20,5), binary)."""
     binary = read_binary(flat, method, **bin_kw)
     matrix = Bu.fill_matrix(binary, frac)
