@@ -64,8 +64,8 @@ s = prs.slides.add_slide(blank)
 s.background.fill.solid(); s.background.fill.fore_color.rgb = NAVY
 tb(s, 0.8, 1.6, 11.7, 1.8, "Automated OMR System", 48, True, RGBColor(255, 255, 255))
 tb(s, 0.8, 3.0, 11.7, 1.2, "Grading a multiple-choice answer sheet from a phone photo, with image-processing steps written from scratch", 24, False, RGBColor(0xDD, 0xE6, 0xF2))
-tb(s, 0.8, 5.0, 11.7, 1.6, ["CENG471 Digital Image Processing · Project ID8", "[TEAM: names and student IDs of both members] · [TEAM: group, semester]"], 18, False, RGBColor(0xDD, 0xE6, 0xF2))
-s.notes_slide.notes_text_frame.text = "Introduce the team and the topic (about 30 s). Speaker: [TEAM: assign]. Total plan: 10–12 minutes talk, then live demo, then Q&A."
+tb(s, 0.8, 5.0, 11.7, 1.6, ["CENG471 Introduction to Image Processing · Project ID8", "Sama Orujova (23118080401) · Roujina Ghasemi (23118080406)", "2026–2027 Fall"], 18, False, RGBColor(0xDD, 0xE6, 0xF2))
+s.notes_slide.notes_text_frame.text = "Introduce the team and the topic (about 30 s). Speaker: [TEAM: assign who presents which slides]. Total plan: 10–12 minutes talk, then live demo, then Q&A."
 
 # 2 problem
 s = slide("The problem", "Why OMR: scanners need special hardware; a phone is enough but adds perspective, shadow, blur, noise. Our rule: no OpenCV/skimage in src/ — every step is ours. Input: one photo, 20 questions x 5 options. Output: answer per question (blank / multiple / marked), score.")
@@ -134,7 +134,7 @@ tb(s, 0.6, 1.4, 12.1, 5.5, ["1.  python -m src.main data/photos/sheetA_right_til
 
 # 13 contributions
 s = slide("Team contributions", "Both members must be able to explain all code. Fill this table with the real split. [TEAM]")
-tb(s, 0.6, 1.4, 12.1, 5.5, ["[TEAM: member 1 — modules written and presented]", "[TEAM: member 2 — modules written and presented]", "[TEAM: tools and assistants used, as required by the course integrity policy]", "", "Thank you — questions?"], 22)
+tb(s, 0.6, 1.4, 12.1, 5.5, ["Roujina Ghasemi (task list #6–#17): gray conversion, convolution, Gaussian, Sobel, NMS, morphology, contours and paper corners", "Sama Orujova (task list #18–#28): homography (DLT), inverse mapping, bilinear interpolation, binarisation, bubbles, decision, grading", "Both (#1–#5, #29–#34): template and data, end-to-end program, tuning, hard cases, report, demo", "[TEAM: confirm the split; assign who presents and who runs which demo step]", "[TEAM: tools and assistants used, as required by the course integrity policy]", "Thank you — questions?"], 22)
 
 prs.save(os.path.join(ROOT, "report", "OMR_Presentation.pptx"))
 print("saved")
