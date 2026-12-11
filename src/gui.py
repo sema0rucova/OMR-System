@@ -85,6 +85,8 @@ class RoundButton(tk.Canvas):
             return BTN2, BTN2_HOVER, BTN2_FG
         if self.style == "violet":
             return VIOLET, VIOLET_HOVER, "#FFFFFF"
+        if self.style == "danger":
+            return BAD, mix(BAD, "#000000", 0.18), "#FFFFFF"
         return PRIMARY, PRIMARY_HOVER, ON_PRIMARY
 
     def _set_over(self, v):
@@ -118,6 +120,86 @@ class RoundButton(tk.Canvas):
             round_rect(self, 0, 0, self.w, self.h, self.h // 2, fill=glow, outline="")
         round_rect(self, 3, 3, self.w - 3, self.h - 3, (self.h - 6) // 2, fill=fill, outline="")
         self.create_text(self.w // 2, self.h // 2, text=self.text, fill=fg, font=FN[self.font])
+
+
+class TileGrid(tk.Canvas):
+    """20 soru kutucuğu (4 satır x 5 sütun), yuvarlak köşeli; tıklanınca/üzerine gelinince geri çağrı yapar."""
+    R, PAD = 12, 5
+
+    def __init__(self, parent, on_click, on_hover):
+        super().__init__(parent, bg=CARD, highlightthickness=0, bd=0)
+        self.on_click, self.on_hover = on_click, on_hover
+        self.cells = [dict(text=f"{q + 1}\n–", state="empty") for q in range(20)]
+        self.hl = None
+        self.configure(cursor="hand2")
+        self.bind("<Configure>", lambda e: self.draw())
+        self.bind("<Button-1>", lambda e: self._cb(self.on_click, e))
+        self.bind("<Motion>", lambda e: self._cb(self.on_hover, e, True))
+        self.bind("<Leave>", lambda e: self.on_hover(None, False))
+
+    def _cell_at(self, e):
+        w, h = max(self.winfo_width(), 50), max(self.winfo_height(), 50)
+        c, r = int(e.x * 5 / w), int(e.y * 4 / h)
+        return r * 5 + c if 0 <= c < 5 and 0 <= r < 4 else None
+
+    def _cb(self, fn, e, *extra):
+        q = self._cell_at(e)
+        if q is not None:
+            fn(q, *extra) if extra else fn(q)
+
+    def reset(self):
+        self.hl = None
+        self.cells = [dict(text=f"{q + 1}\n–", state="empty") for q in range(20)]
+        self.draw()
+
+    def set(self, i, text, state):
+        self.cells[i] = dict(text=text, state=state)
+        self.draw()
+
+    def set_highlight(self, q):
+        self.hl = q
+        self.draw()
+
+    def draw(self):
+        self.delete("all")
+        self.configure(bg=CARD)
+        w, h = max(self.winfo_width(), 50), max(self.winfo_height(), 50)
+        cw, ch = w / 5, h / 4
+        for i, c in enumerate(self.cells):
+            bg, fg = TILE[c["state"]]
+            x, y = (i % 5) * cw, (i // 5) * ch
+            on = i == self.hl
+            round_rect(self, x + self.PAD, y + self.PAD, x + cw - self.PAD, y + ch - self.PAD, self.R,
+                       fill=bg, outline=WARN if on else bg, width=3 if on else 1)
+            self.create_text(x + cw / 2, y + ch / 2, text=c["text"], fill=fg, font=FN["tile"], justify="center")
+
+
+class ChipBoard(tk.Canvas):
+    """2x2 sayaç panosu (Doğru / Yanlış / Boş / Çoklu işaret); düz tuval olduğu için arkasındaki hareket görünür."""
+    ITEMS = (("correct", "Doğru"), ("wrong", "Yanlış"), ("blank", "Boş"), ("invalid", "Çoklu işaret"))
+
+    def __init__(self, parent):
+        super().__init__(parent, bg=CARD, highlightthickness=0, bd=0, width=230, height=130)
+        self.vals = {k: "–" for k, _ in self.ITEMS}
+        self.bind("<Configure>", lambda e: self.draw())
+
+    def reset(self):
+        self.vals = {k: "–" for k, _ in self.ITEMS}
+        self.draw()
+
+    def set(self, key, value):
+        self.vals[key] = value
+        self.draw()
+
+    def draw(self):
+        self.delete("all")
+        self.configure(bg=CARD)
+        w, h = max(self.winfo_width(), 100), max(self.winfo_height(), 60)
+        col = {"correct": GOOD, "wrong": BAD, "blank": MUTED, "invalid": ORANGE}
+        for i, (k, label) in enumerate(self.ITEMS):
+            x, y = 8 + (i % 2) * w / 2, (i // 2) * h / 2
+            self.create_text(x, y + h / 4 - 8, anchor="w", text=self.vals[k], fill=col[k], font=FN["chip"])
+            self.create_text(x, y + h / 4 + 16, anchor="w", text=label, fill=col[k], font=FN["small"])
 
 
 class Gauge(tk.Canvas):
@@ -182,7 +264,7 @@ class StatusText:
 
 
 class App:
-    MARGIN, GAP, HEAD_H, TOOL_H, GAL_H = 18, 14, 82, 66, 158
+    MARGIN, GAP, HEAD_H, TOOL_H, GAL_H = 22, 24, 82, 66, 158
 
     def __init__(self, root, first_photo=None, theme="renkli"):
         self.root = root
@@ -205,8 +287,8 @@ class App:
         self.hl_q = None                 # vurgulanan soru (0-tabanlı)
         self.sheet_geom = None           # (ox, oy, ölçek)
         self.scan_box = None             # tarama çizgisinin dolaştığı kutu
-        self.tile_lbls = []
         self.thumb_items = []
+        self.cancelled = False
         self.thumb_cache = []
         self.selected_thumb = None
         self._resize_job = None
@@ -232,6 +314,7 @@ class App:
         root.bind("<Control-0>", lambda e: self.bump_font(-self.delta))
         root.bind("<Control-o>", lambda e: self.choose_file())
         root.bind("<t>", lambda e: self.toggle_theme() if e.widget is not self.key_entry else None)
+        root.bind("<Escape>", lambda e: self.cancel())
         root.after(100, self._poll)
         root.after(40, self._tick)
         self._draw_empty()
@@ -255,7 +338,7 @@ class App:
 
     def _build(self):
         # tüm pencere: hareketli arka plan + başlık + durum yazıları; kartlar bunun üstüne "pencere" olarak gömülür
-        self.tile_lbls, self.thumb_items, self.banner_shown = [], [], False
+        self.thumb_items, self.banner_shown = [], False
         self.bg = tk.Canvas(self.root, bg=BG0, highlightthickness=0, bd=0)
         self.bg.pack(fill="both", expand=True)
         self._init_background()
@@ -269,6 +352,9 @@ class App:
         self.btn_again = RoundButton(self.tool, "↻  Yeniden değerlendir", self.rerun, style="secondary", width=200, height=44)
         self.btn_again.pack(side="left", padx=4, pady=10)
         self.btn_again.set_enabled(bool(self.current_path) and not self.busy)
+        self.btn_cancel = RoundButton(self.tool, "✖  İptal", self.cancel, style="danger", width=110, height=44)
+        self.btn_cancel.pack(side="left", padx=4, pady=10)
+        self.btn_cancel.set_enabled(self.busy)
         self.btn_thumbs = RoundButton(self.tool, "Örnekler ▾" if self.thumbs_open else "Örnekler ▸", self.toggle_thumbs, style="secondary", width=120, height=44)
         self.btn_thumbs.pack(side="left", padx=4, pady=10)
         self.btn_fm = RoundButton(self.tool, "A−", lambda: self.bump_font(-1), style="secondary", width=46, height=44, font="btn_small")
@@ -340,16 +426,8 @@ class App:
         self.top_frame.pack(side="top", fill="x", padx=10, pady=(2, 4))
         self.gauge = Gauge(self.top_frame)
         self.gauge.pack(side="left", padx=(2, 8))
-        chips = tk.Frame(self.top_frame, bg=CARD)
-        chips.pack(side="left", expand=True, fill="x")
-        self.chip = {}
-        for i, (k, label, col_) in enumerate((("correct", "Doğru", GOOD), ("wrong", "Yanlış", BAD), ("blank", "Boş", MUTED), ("invalid", "Çoklu işaret", ORANGE))):
-            f = tk.Frame(chips, bg=CARD)
-            f.grid(row=i // 2, column=i % 2, sticky="w", padx=8, pady=4)
-            v = tk.Label(f, text="–", bg=CARD, fg=col_, font=FN["chip"])
-            v.pack(anchor="w")
-            tk.Label(f, text=label, bg=CARD, fg=col_, font=FN["small"]).pack(anchor="w")
-            self.chip[k] = v
+        self.chips = ChipBoard(self.top_frame)
+        self.chips.pack(side="left", expand=True, fill="both", padx=(0, 4))
 
         bw = BANNER_WARN
         self.banner = tk.Frame(box, bg=bw[0])
@@ -358,26 +436,12 @@ class App:
         self.banner_text = tk.Label(self.banner, text="", bg=bw[0], fg=bw[1], font=FN["small"], anchor="w", justify="left", wraplength=340)
         self.banner_text.pack(fill="x", padx=10, pady=(0, 8))
 
-        grid = tk.Frame(box, bg=CARD)
-        grid.pack(side="top", fill="both", expand=True, padx=10, pady=(2, 4))
-        for c in range(5):
-            grid.columnconfigure(c, weight=1, uniform="t")
-        for r_ in range(4):
-            grid.rowconfigure(r_, weight=1, uniform="r")
-        for q in range(20):
-            lb = tk.Label(grid, text=f"{q + 1}\n–", font=FN["tile"], bg=TILE["empty"][0], fg=TILE["empty"][1], width=5, height=2,
-                          highlightthickness=2, highlightbackground=CARD, cursor="hand2")
-            lb.grid(row=q // 5, column=q % 5, padx=2, pady=2, sticky="nsew")
-            lb.bind("<Button-1>", lambda e, q=q: self._tile_click(q))
-            lb.bind("<Enter>", lambda e, q=q: self._tile_hover(q, True))
-            lb.bind("<Leave>", lambda e, q=q: self._tile_hover(q, False))
-            self.tile_lbls.append(lb)
+        self.tiles = TileGrid(box, self._tile_click, self._tile_hover)
+        self.tiles.pack(side="top", fill="both", expand=True, padx=8, pady=(2, 4))
         return box
 
     # ------------------------------------------------------------------ tema
     def toggle_theme(self):
-        if self.busy:
-            return
         nxt = THEME_ORDER[(THEME_ORDER.index(self.theme) + 1) % len(THEME_ORDER)]
         self.set_theme(nxt)
 
@@ -400,10 +464,16 @@ class App:
         if self.thumb_cache:
             self._fill_thumbs(self.thumb_cache)
         self.relayout()
-        if self.data:
+        if self.busy:                                      # okuma sürerken tema değişirse okuma kesilmez
+            self._show_preview(True)
+            self._draw_busy()
+        elif self.data:
             self._show_result(self.data, animate=False)
         elif self.failed and self.fail_data:
             self._show_error(self.fail_data)
+        elif self.cancelled:
+            self._show_preview(False)
+            self._draw_cancelled()
         else:
             self._draw_empty()
         self._set_stage(self.stage_idx)
@@ -453,16 +523,17 @@ class App:
         self.parts = []
         rnd = random.Random(7)
         snow = KIND == "snow"
-        for i in range(150 if snow else 26):
+        for i in range(170 if snow else 34):
             if snow:
-                sz = rnd.choice((2, 2, 3, 3, 3, 4, 5, 6, 7))
-                v, d = 0.0025 + sz * 0.0006, 1                          # kar aşağı yağar
-                col = rnd.choice(PARTICLES)
+                sz = rnd.choice((3, 3, 4, 4, 5, 6, 7, 8, 10))
+                v, d = 0.0025 + sz * 0.0005, 1                          # kar aşağı yağar
+                fill, line = rnd.choice(PARTICLES), SNOW_EDGE
             else:
-                sz = rnd.choice((10, 14, 18, 24, 30))
+                sz = rnd.choice((14, 18, 24, 30, 38, 46))
                 v, d = 0.0007 + 0.0011 * rnd.random(), -1               # baloncuklar yukarı yükselir
-                col = mix(BG0, rnd.choice(PARTICLES), 0.55)
-            it = cv.create_oval(0, 0, sz, sz, fill=col, outline="", tags="parts")
+                c = rnd.choice(PARTICLES)
+                fill, line = mix(BG0, c, 0.5), mix(BG0, c, 0.95)
+            it = cv.create_oval(0, 0, sz, sz, fill=fill, outline=line, width=1 if snow else 2, tags="parts")
             self.parts.append(dict(it=it, x=rnd.random(), y=rnd.random(), v=v, d=d, sz=sz, ph=rnd.random() * 6.28, sw=0.4 + rnd.random() * 1.2))
         self._draw_sky()
         self._draw_header()
@@ -636,6 +707,14 @@ class App:
         cv.create_text(w // 2, h // 2, text="Bu fotoğraftan sayfa çıkarılamadı", font=FN["body"], fill=BAD)
         self.cv_photo.configure(cursor="hand2")
 
+    def _draw_cancelled(self):
+        cv = self.cv_sheet
+        cv.configure(cursor="arrow")
+        w, h = self._size(cv)
+        cv.delete("all")
+        cv.create_text(w // 2, h // 2 - 12, text="Okuma iptal edildi", font=FN["hero"], fill=WARN)
+        cv.create_text(w // 2, h // 2 + 22, text="Başka bir fotoğrafa tıklayın ya da\n«Yeniden değerlendir»e basın", font=FN["body"], fill=MUTED, justify="center")
+
     def _empty_click(self, _e):
         if not self.data and not self.busy:
             self.choose_file()
@@ -657,13 +736,11 @@ class App:
 
     def _reset_tiles(self):
         self.hl_q = None
-        for q, lb in enumerate(self.tile_lbls):
-            lb.configure(text=f"{q + 1}\n–", bg=TILE["empty"][0], fg=TILE["empty"][1], highlightbackground=CARD)
+        self.tiles.reset()
 
     def _clear_results(self):
         self.gauge.reset()
-        for v in self.chip.values():
-            v.configure(text="–")
+        self.chips.reset()
         self._hide_banner()
         self._reset_tiles()
         self.btn_save.set_enabled(False)
@@ -671,8 +748,8 @@ class App:
 
     def _set_busy(self, busy):
         self.busy = busy
-        self.btn_open.set_enabled(not busy)
         self.btn_again.set_enabled(not busy and bool(self.current_path))
+        self.btn_cancel.set_enabled(busy)
         if busy:
             self.t_start = time.time()
         else:
@@ -689,14 +766,12 @@ class App:
         self.delta = new
         for name, (size, _b, _k) in FONT_SPEC.items():
             FN[name].configure(size=size + new)
-        for b in (self.btn_open, self.btn_again, self.btn_thumbs, self.btn_fm, self.btn_fp, self.btn_theme, self.btn_save, self.btn_folder):
+        for b in (self.btn_open, self.btn_again, self.btn_cancel, self.btn_thumbs, self.btn_fm, self.btn_fp, self.btn_theme, self.btn_save, self.btn_folder):
             b._draw()
         self.relayout()
         self._draw_header()
 
     def choose_file(self):
-        if self.busy:
-            return
         start = os.path.join(GC.ROOT, "data", "photos")
         path = filedialog.askopenfilename(title="Cevap kâğıdı fotoğrafını seçin", initialdir=start if os.path.isdir(start) else None,
                                           filetypes=[("Fotoğraflar", "*.jpg *.jpeg *.png *.bmp *.tif *.tiff"), ("Tüm dosyalar", "*.*")])
@@ -712,9 +787,21 @@ class App:
         self.btn_thumbs.set_text("Örnekler ▾" if self.thumbs_open else "Örnekler ▸")
         self.relayout()
 
-    def run(self, path):
-        if self.busy:
+    def cancel(self):
+        """Süren okumayı bırakır (sonucu atılır). Çalışan iş parçacığı bir sonraki aşama sınırında kendiliğinden durur."""
+        if not self.busy:
             return
+        self.run_id += 1
+        self.cancelled = True
+        self._set_busy(False)
+        self._set_stage(-1)
+        self.gauge.reset()
+        self._show_preview(False)
+        self._draw_cancelled()
+        self._status("İptal edildi. Başka bir fotoğraf seçebilir ya da «Yeniden değerlendir»e basabilirsin.")
+
+    def run(self, path):
+        """Yeni okuma başlatır; bir okuma sürüyorsa onu iptal edip yenisine geçer."""
         key, err = GC.parse_key_text(self.key_var.get())
         if err:
             self.key_msg.configure(text=err)
@@ -722,10 +809,12 @@ class App:
             return
         self.key_msg.configure(text="")
         self.run_id += 1
+        rid = self.run_id
         self.current_path = path
         self.data = None
         self.fail_data = None
         self.failed = False
+        self.cancelled = False
         self.sheet_geom = None
         self._clear_results()
         self._select_thumb(path)
@@ -737,14 +826,21 @@ class App:
         self.status.configure(text=f"Okunuyor: {os.path.basename(path)}")
         q = self.q
 
+        def progress(name):
+            if self.run_id != rid:                                  # bu arada iptal edildi / başka fotoğraf seçildi
+                raise RuntimeError("iptal")
+            q.put(("stage", rid, name))
+
         def work():
-            q.put(("done", GC.analyze(path, key, progress=lambda name: q.put(("stage", name)))))
+            q.put(("done", rid, GC.analyze(path, key, progress=progress)))
         threading.Thread(target=work, daemon=True).start()
 
     def _poll(self):
         try:
             while True:
-                kind, payload = self.q.get_nowait()
+                kind, rid, payload = self.q.get_nowait()
+                if kind != "thumbs" and rid != self.run_id:         # eski (iptal edilmiş) okumanın mesajı
+                    continue
                 if kind == "stage":
                     if payload in GC.STAGE_KEYS:
                         i = GC.STAGE_KEYS.index(payload)
@@ -785,7 +881,7 @@ class App:
         self._set_stage(5)
         self.gauge.show(data["score"], data["max_score"], data["percent"])
         for k, v in data["counts"].items():
-            self.chip[k].configure(text=str(v))
+            self.chips.set(k, str(v))
         if data["warnings"]:
             self._show_banner("warn", "Dikkat", "\n".join("• " + w for w in data["warnings"]))
         self.btn_save.set_enabled(True)
@@ -804,15 +900,14 @@ class App:
     def _tile_set(self, rid, i, no, read, tag):
         if rid != self.run_id or not self.data:           # bu arada yeni bir okuma başladıysa eski sonucu yazma
             return
-        bg, fg = TILE[tag]
-        self.tile_lbls[i].configure(text=f"{no}\n{read} {TILE_SYM[tag]}", bg=bg, fg=fg)
+        self.tiles.set(i, f"{no}\n{read} {TILE_SYM[tag]}", tag)
 
     def _status(self, text):
         self._status_default = text
         self.status.configure(text=text)
 
     def _tile_hover(self, q, over):
-        if over and self.data:
+        if over and self.data and q is not None:
             no, read, key, text, tag = self.data["rows"][q]
             self.status.configure(text=f"Soru {no}:  okunan = {read}   ·   anahtar = {key}   ·   {text}")
         else:
@@ -822,8 +917,7 @@ class App:
         if not self.data:
             return
         self.hl_q = None if self.hl_q == q else q
-        for i, lb in enumerate(self.tile_lbls):
-            lb.configure(highlightbackground=WARN if i == self.hl_q else CARD)
+        self.tiles.set_highlight(self.hl_q)
         self._draw_highlight()
 
     def save(self):
@@ -865,6 +959,9 @@ class App:
             self._draw_busy()
         elif self.failed:
             self._draw_failed()
+        elif self.cancelled:
+            self._show_preview(False)
+            self._draw_cancelled()
         else:
             self._draw_empty()
 
@@ -905,7 +1002,7 @@ class App:
                 items.append((name, path, b64))
             except Exception:                              # noqa: BLE001 - bozuk dosya şeridi bozmasın
                 continue
-        self.q.put(("thumbs", items))
+        self.q.put(("thumbs", None, items))
 
     def _fill_thumbs(self, items):
         self.thumb_cache = items
@@ -918,7 +1015,7 @@ class App:
             self.refs[f"thumb{i}"] = ph
             demo = name.startswith("demo/")
             tag = f"th{i}"
-            g.create_rectangle(x, 4, x + 78, 98, fill=THUMB_BG, outline=LINE, width=1, tags=(tag, f"box{i}"))
+            round_rect(g, x, 4, x + 78, 98, 10, fill=THUMB_BG, outline=LINE, width=1, tags=(tag, f"box{i}"))
             g.create_image(x + 39, 51, image=ph, anchor="center", tags=(tag,))
             label = ("⚠ " if demo else "") + os.path.splitext(name.split("/")[-1])[0].replace("sheet", "")
             g.create_text(x + 39, 111, text=label, font=FN["tiny"], fill=ORANGE if demo else MUTED, tags=(tag,))
@@ -932,13 +1029,12 @@ class App:
             self._select_thumb(self.current_path)
 
     def _thumb_click(self, path):
-        if not self.busy:
-            self.run(path)
+        self.run(path)
 
     def _thumb_hover(self, i, over):
         if i != self.selected_thumb:
             self.gal.itemconfigure(f"box{i}", outline=VIOLET if over else LINE, width=2 if over else 1)
-        self.gal.configure(cursor="hand2" if over and not self.busy else "arrow")
+        self.gal.configure(cursor="hand2" if over else "arrow")
 
     def _select_thumb(self, path):
         self.selected_thumb = None

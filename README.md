@@ -20,7 +20,7 @@ python -m src.main data/photos/*.jpg --out outputs/demo      # also saves flatte
 python -m src.main photo.jpg --key BADCEABDCEEBCADBACDE --json
 ```
 Window interface (tkinter, ships with Python; no extra package): `python -m src.gui` (Windows: `py -m src.gui`), optionally `python -m src.gui photo.jpg`; `--kis` starts in winter mode.
-Two light themes, switched with the "Tema" button or the T key: Renkli (animated pastel background) and Kış (falling snow). Reading progress is shown as a five-step indicator.
+Press Esc or the red cancel button to stop a reading; you can pick another photo or change theme while it runs. Two light themes, switched with the "Tema" button or the T key: Renkli (animated pastel background) and Kış (falling snow). Reading progress is shown as a five-step indicator.
 Pick a photo (or an example from the list) → the photo with the detected corners, the rectified sheet with marked answers (green correct, red wrong, orange multiple), the score and a per-question table appear side by side; results can be saved to `outputs/gui/`. Logic lives in `src/gui_core.py` (tested), the window in `src/gui.py`, colours in `src/gui_theme.py`.
 Example output (sheet with 3 intentional double marks):
 ```
@@ -53,8 +53,9 @@ The answer key lives in `src/config.py`.
 | `src/grade.py` | answers → score, report, ground-truth comparison | #28 |
 | `src/main.py` | end-to-end command line | #29 |
 | `src/make_template.py`, `src/config.py` | answer-sheet template, geometry and all tunable parameters | – |
+| `src/experiment_overflow.py` | synthetic overflow test (growing blob, shifted mark, pen line) → `outputs/overflow_results.md/.csv/_fig.png`; known limit: with the adaptive threshold a very large blob (≈6.6 mm overflow) reads blank | extra |
 | `src/experiments_stage*.py`, `src/figures_stage2.py` | experiments → `outputs/*.csv`, `outputs/*.png`, `outputs/stage*_results.md` | #30–#31 |
-| `tests/` | 185 tests (`python -m tests.run_all`, ~2 min; no pytest needed) | – |
+| `tests/` | 191 tests (`python -m tests.run_all`, ~2 min; no pytest needed) | – |
 | `data/` | `photos/` (14 test photos), `ground_truth.csv`, template, printable PDF | – |
 | `report/` | per-stage technical notes (drafts of the report sections) | – |
 | `INTERFACE.md` | data formats and function signatures between modules | – |
@@ -81,6 +82,7 @@ python -m tests.run_all                     # all tests (~2 min)
 python -m src.experiments_stage2            # edge/morphology experiments (~40 s) + python -m src.figures_stage2
 python -m src.experiments_stage4            # homography; stage5/6/7: warp, interpolation, alignment (flats saved to outputs/flat/)
 python -m src.experiments_stage8            # binarization / fill / decision (needs outputs/flat/ from stage7)
+python -m src.experiment_overflow           # overflow test: how far can a mark spill/shift before the reading breaks (~1.5 min; outputs/overflow_*)
 python -m src.experiments_stage3            # paper corners + fine registration comparison (~75 s)
 python -m src.experiments_stage9 e2e|params|stress|geometry|report   # end-to-end, sensitivity, stress tests, report tables
 ```
