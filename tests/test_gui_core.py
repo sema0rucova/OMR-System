@@ -23,8 +23,8 @@ def test_parse_key_text():
 
 
 def test_friendly_error_messages_are_plain():
-    for exc, word in ((PaperNotFound("x"), "Kâğıt bulunamadı"), (M.SheetMismatch("y"), "eşleşmedi"),
-                      (OSError("z"), "açılamadı"), (RuntimeError("w"), "Beklenmeyen")):
+    for exc, word in ((PaperNotFound("x"), "Paper not found"), (M.SheetMismatch("y"), "does not match"),
+                      (OSError("z"), "could not be opened"), (RuntimeError("w"), "Unexpected")):
         title, msg = GC.friendly_error(exc)
         assert word in title and "Traceback" not in msg and len(msg) > 20
 

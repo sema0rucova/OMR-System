@@ -38,7 +38,7 @@ def grade(answers, statuses, key=None):
       boş -> BLANK; çoklu işaret -> INVALID (puan yok); tek işaret: anahtarla aynıysa CORRECT, değilse WRONG."""
     key = C.ANSWER_KEY if key is None else key
     if len(answers) != len(key) or len(statuses) != len(key):
-        raise ValueError("cevap, durum ve anahtar aynı uzunlukta olmalı")
+        raise ValueError("answers, statuses and key must have the same length")
     per = []
     for a, s, k in zip(answers, statuses, key):
         if s == Bu.BLANK:
@@ -56,12 +56,12 @@ def grade(answers, statuses, key=None):
 def format_report(res, answers=None, key=None):
     """İnsan okuyabilir sonuç metni."""
     key = C.ANSWER_KEY if key is None else key
-    L = [f"Doğru: {res['correct']}  Yanlış: {res['wrong']}  Boş: {res['blank']}  Geçersiz (çoklu işaret): {res['invalid']}",
-         f"Puan: {res['score']} / {res['max_score']}  (%{res['percent']:.0f})"]
+    L = [f"Correct: {res['correct']}  Wrong: {res['wrong']}  Blank: {res['blank']}  Invalid (multiple marks): {res['invalid']}",
+         f"Score: {res['score']} / {res['max_score']}  ({res['percent']:.0f}%)"]
     if answers is not None:
         sym = {CORRECT: "✓", WRONG: "✗", BLANK: "·", INVALID: "?"}
         for q, (a, st) in enumerate(zip(answers, res["per_question"])):
-            L.append(f"  {q + 1:2d}. okunan={a or '-':<3} anahtar={key[q]} {sym[st]}")
+            L.append(f"  {q + 1:2d}. read={a or '-':<3} key={key[q]} {sym[st]}")
     return "\n".join(L)
 
 
@@ -91,6 +91,6 @@ if __name__ == "__main__":
     import sys
     from .alignment import load_gray_png
     if len(sys.argv) != 2:
-        raise SystemExit("kullanım: python -m src.grade <düz_sayfa.png>")
+        raise SystemExit("usage: python -m src.grade <flat_page.png>")
     res, ans, st, M, b = grade_sheet(load_gray_png(sys.argv[1]))
     print(format_report(res, ans))

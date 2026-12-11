@@ -56,8 +56,8 @@ def choose_orientation(gray, corners, reference, accept_ncc=0.6, accept_valid=0.
             break
     _, c, r, ncc, valid = best
     if ncc < min_ncc or valid < 0.5:
-        raise SheetMismatch(f"Kâğıt bulundu ama üzerindeki baloncuk düzeni şablonla eşleşmiyor (benzerlik {ncc:.2f}). "
-                            "Doğru cevap kâğıdı mı, net ve tam kadrajda mı çekildi?")
+        raise SheetMismatch(f"A paper was found but its bubble layout does not match the template (similarity {ncc:.2f}). "
+                            "Is it the right answer sheet, photographed sharply and fully in frame?")
     return c, r, ncc
 
 
@@ -82,27 +82,27 @@ def process_gray(gray, key=None, corners=None, refine=True, method=None, referen
     else:
         corners = np.asarray(corners, dtype=np.float64)
         if corners.shape != (4, 2):
-            raise ValueError("corners (4,2) olmalı: TL, TR, BR, BL")
+            raise ValueError("corners must be (4,2): TL, TR, BR, BL")
     t["corners"] = time.time() - clock; clock = time.time()
     rot = 0
     tick("orientation")
     if search_orientation:
         corners, rot, _ = choose_orientation(gray, corners, ref)
         if rot:
-            warns.append(f"Kâğıt dönük çekilmiş; köşe sırası {rot} adım kaydırıldı.")
+            warns.append(f"The sheet was photographed rotated; corner order shifted by {rot} step(s).")
     t["orientation"] = time.time() - clock; clock = time.time()
     tick("warp")
     if refine:
         flat, rinfo = R.refine_registration(gray, corners, ref)
         if not rinfo["applied"]:
-            warns.append("İnce hizalama uygulanamadı (" + (rinfo["note"] or "neden belirsiz") + "); ham düzleştirme kullanıldı.")
+            warns.append("Fine registration could not be applied (" + (rinfo["note"] or "reason unknown") + "); the raw straightened page was used.")
     else:
         flat = W.warp_perspective(gray, corners)
     t["warp"] = time.time() - clock; clock = time.time()
     tick("alignment")
     rep, _, _, _ = A.check_alignment(flat, ref)
     if not rep["aligned"]:
-        warns.append(f"Düzleştirilmiş sayfa şablonla tam hizalanamadı (ort. kayma {rep['mean_px']:.1f} px); sonuçları kontrol edin.")
+        warns.append(f"The straightened page could not be aligned exactly with the template (mean offset {rep['mean_px']:.1f} px); please check the results.")
     t["alignment"] = time.time() - clock; clock = time.time()
     tick("read")
     answers, statuses, matrix, binary = G.read_sheet(flat, method=method)
@@ -110,7 +110,7 @@ def process_gray(gray, key=None, corners=None, refine=True, method=None, referen
     top = matrix.max(axis=1)
     uncertain = [q for q in range(C.NUM_QUESTIONS) if AMBIGUOUS_LO <= top[q] < AMBIGUOUS_HI]
     if uncertain:
-        warns.append("Okuması belirsiz sorular (yarım dolu işaret): " + ", ".join(str(q + 1) for q in uncertain))
+        warns.append("Questions with an uncertain reading (half-filled mark): " + ", ".join(str(q + 1) for q in uncertain))
     t["read"] = time.time() - clock
     return dict(corners=corners, rotation=rot, flat=flat, answers=answers, statuses=statuses, matrix=matrix, binary=binary,
                 grade=res, alignment=rep, uncertain=uncertain, warnings=warns, seconds=t)
@@ -193,37 +193,37 @@ def to_jsonable(result):
 def format_result(result, key=None, path=None):
     L = []
     if path:
-        L.append(f"Dosya: {path}")
+        L.append(f"File: {path}")
     L.append(G.format_report(result["grade"], result["answers"], key))
     for w in result["warnings"]:
-        L.append("UYARI: " + w)
-    L.append(f"Hizalama: ort. {result['alignment']['mean_px']:.2f} px kayma; toplam süre {sum(result['seconds'].values()):.1f} s")
+        L.append("WARNING: " + w)
+    L.append(f"Alignment: mean offset {result['alignment']['mean_px']:.2f} px; total time {sum(result['seconds'].values()):.1f} s")
     return "\n".join(L)
 
 
 def parse_key(s):
     s = s.strip().upper()
     if len(s) != C.NUM_QUESTIONS or any(ch not in C.OPTIONS for ch in s):
-        raise argparse.ArgumentTypeError(f"cevap anahtarı {C.NUM_QUESTIONS} harf olmalı ({C.OPTIONS} harflerinden); verilen: {s!r}")
+        raise argparse.ArgumentTypeError(f"the answer key must be {C.NUM_QUESTIONS} letters from {C.OPTIONS}; given: {s!r}")
     return list(s)
 
 
 def parse_corners(s):
     v = [float(x) for x in s.replace(";", ",").split(",")]
     if len(v) != 8:
-        raise argparse.ArgumentTypeError("--corners 8 sayı bekler: x1,y1,x2,y2,x3,y3,x4,y4 (TL,TR,BR,BL)")
+        raise argparse.ArgumentTypeError("--corners expects 8 numbers: x1,y1,x2,y2,x3,y3,x4,y4 (TL,TR,BR,BL)")
     return np.array(v).reshape(4, 2)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="python -m src.main", description="Fotoğraftaki optik cevap kâğıdını okur ve notlandırır.")
-    ap.add_argument("photo", nargs="+", help="cevap kâğıdı fotoğraf(lar)ı")
-    ap.add_argument("--key", type=parse_key, help="cevap anahtarı, 20 harf (varsayılan config.ANSWER_KEY)")
-    ap.add_argument("--out", help="ara görselleri ve JSON'u bu klasöre kaydet (düz sayfa, ikili, işaretli sonuç, köşeler)")
-    ap.add_argument("--corners", type=parse_corners, help="köşeleri elle ver: x1,y1,...,x4,y4 (TL,TR,BR,BL); otomatik bulmayı atlar")
-    ap.add_argument("--no-refine", action="store_true", help="ince hizalamayı kapat")
-    ap.add_argument("--method", default=None, choices=["otsu", "adaptive", "fixed"], help="ikilileştirme yöntemi (varsayılan: config.BINARIZE_METHOD = adaptive)")
-    ap.add_argument("--json", action="store_true", help="sonucu JSON olarak yazdır")
+    ap = argparse.ArgumentParser(prog="python -m src.main", description="Reads and grades the optical answer sheet in a photo.")
+    ap.add_argument("photo", nargs="+", help="answer sheet photo(s)")
+    ap.add_argument("--key", type=parse_key, help="answer key, 20 letters (default config.ANSWER_KEY)")
+    ap.add_argument("--out", help="save intermediate images and JSON to this folder (straightened page, binary, marked result, corners)")
+    ap.add_argument("--corners", type=parse_corners, help="give the corners manually: x1,y1,...,x4,y4 (TL,TR,BR,BL); skips automatic detection")
+    ap.add_argument("--no-refine", action="store_true", help="turn off fine registration")
+    ap.add_argument("--method", default=None, choices=["otsu", "adaptive", "fixed"], help="binarization method (default: config.BINARIZE_METHOD = adaptive)")
+    ap.add_argument("--json", action="store_true", help="print the result as JSON")
     a = ap.parse_args(argv)
     ref = load_reference()
     code = 0
@@ -231,11 +231,11 @@ def main(argv=None):
         try:
             res = process_file(path, key=a.key, corners=a.corners, refine=not a.no_refine, method=a.method, reference=ref)
         except (PaperNotFound, SheetMismatch) as e:
-            print(f"HATA ({path}): {e}", file=sys.stderr)
+            print(f"ERROR ({path}): {e}", file=sys.stderr)
             code = 2
             continue
         except (OSError, ValueError) as e:
-            print(f"HATA ({path}): fotoğraf okunamadı/işlenemedi: {e}", file=sys.stderr)
+            print(f"ERROR ({path}): the photo could not be read/processed: {e}", file=sys.stderr)
             code = 2
             continue
         if a.json:

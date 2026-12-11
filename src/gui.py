@@ -176,7 +176,7 @@ class TileGrid(tk.Canvas):
 
 class ChipBoard(tk.Canvas):
     """2x2 sayaç panosu (Doğru / Yanlış / Boş / Çoklu işaret); düz tuval olduğu için arkasındaki hareket görünür."""
-    ITEMS = (("correct", "Doğru"), ("wrong", "Yanlış"), ("blank", "Boş"), ("invalid", "Çoklu işaret"))
+    ITEMS = (("correct", "Correct"), ("wrong", "Wrong"), ("blank", "Blank"), ("invalid", "Multiple marks"))
 
     def __init__(self, parent):
         super().__init__(parent, bg=CARD, highlightthickness=0, bd=0, width=230, height=130)
@@ -228,13 +228,13 @@ class Gauge(tk.Canvas):
         self.create_text(self.SIZE // 2, self.SIZE // 2 - 8, text=big, fill=big_color or TEXT, font=FN["gauge_big"])
         self.create_text(self.SIZE // 2, self.SIZE // 2 + 26, text=small, fill=MUTED, font=FN["gauge_small"])
 
-    def reset(self, text="–", small="puan"):
+    def reset(self, text="–", small="score"):
         self.stop()
         self._ring(0, ACCENT, text, small, DIM)
 
     def error(self):
         self.stop()
-        self._ring(1.0, mix(CARD, BAD, 0.45), "!", "okunamadı", BAD)
+        self._ring(1.0, mix(CARD, BAD, 0.45), "!", "unreadable", BAD)
 
     def show(self, score, max_score, percent):
         self.stop()
@@ -244,7 +244,7 @@ class Gauge(tk.Canvas):
         def step(i):
             t = i / frames
             e = 1 - (1 - t) ** 3                                         # yavaşlayarak biter
-            self._ring(percent / 100.0 * e, color, str(round(score * e)), f"/ {max_score}  ·  %{percent * e:.0f}", TEXT)
+            self._ring(percent / 100.0 * e, color, str(round(score * e)), f"/ {max_score}  ·  {percent * e:.0f}%", TEXT)
             if i < frames:
                 self.job = self.after(18, lambda: step(i + 1))
             else:
@@ -292,13 +292,13 @@ class App:
         self.thumb_cache = []
         self.selected_thumb = None
         self._resize_job = None
-        self._status_default = "Hazır."
+        self._status_default = "Ready."
         self.samples = GC.sample_photos()
         self.thumbs_open = True
         self.t0 = time.time()
         self._sky_shape = None
 
-        root.title("OMR – Otomatik Cevap Kâğıdı Okuyucu")
+        root.title("OMR – Automatic Answer Sheet Reader")
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         w, h = min(1320, int(sw * 0.95)), min(860, int(sh * 0.92))
         root.geometry(f"{w}x{h}+{max((sw - w) // 2, 0)}+{max((sh - h) // 4, 0)}")
@@ -347,28 +347,28 @@ class App:
 
         # --- araç çubuğu
         self.tool = self._frame()
-        self.btn_open = RoundButton(self.tool, "📷  Fotoğraf Seç…", self.choose_file, width=200, height=44)
+        self.btn_open = RoundButton(self.tool, "📷  Choose Photo…", self.choose_file, width=200, height=44)
         self.btn_open.pack(side="left", padx=(14, 8), pady=10)
-        self.btn_again = RoundButton(self.tool, "↻  Yeniden değerlendir", self.rerun, style="secondary", width=200, height=44)
+        self.btn_again = RoundButton(self.tool, "↻  Re-read", self.rerun, style="secondary", width=200, height=44)
         self.btn_again.pack(side="left", padx=4, pady=10)
         self.btn_again.set_enabled(bool(self.current_path) and not self.busy)
-        self.btn_cancel = RoundButton(self.tool, "✖  İptal", self.cancel, style="danger", width=110, height=44)
+        self.btn_cancel = RoundButton(self.tool, "✖  Cancel", self.cancel, style="danger", width=110, height=44)
         self.btn_cancel.pack(side="left", padx=4, pady=10)
         self.btn_cancel.set_enabled(self.busy)
-        self.btn_thumbs = RoundButton(self.tool, "Örnekler ▾" if self.thumbs_open else "Örnekler ▸", self.toggle_thumbs, style="secondary", width=120, height=44)
+        self.btn_thumbs = RoundButton(self.tool, "Samples ▾" if self.thumbs_open else "Samples ▸", self.toggle_thumbs, style="secondary", width=120, height=44)
         self.btn_thumbs.pack(side="left", padx=4, pady=10)
         self.btn_fm = RoundButton(self.tool, "A−", lambda: self.bump_font(-1), style="secondary", width=46, height=44, font="btn_small")
         self.btn_fm.pack(side="left", padx=(14, 2), pady=10)
         self.btn_fp = RoundButton(self.tool, "A+", lambda: self.bump_font(1), style="secondary", width=46, height=44, font="btn_small")
         self.btn_fp.pack(side="left", padx=2, pady=10)
-        self.btn_theme = RoundButton(self.tool, f"Tema: {ICON} {NAME}", self.toggle_theme, style="violet", width=150, height=44, font="btn_small")
+        self.btn_theme = RoundButton(self.tool, f"Theme: {ICON} {NAME}", self.toggle_theme, style="violet", width=150, height=44, font="btn_small")
         self.btn_theme.pack(side="left", padx=(14, 4), pady=10)
 
         keyf = tk.Frame(self.tool, bg=CARD)
         keyf.pack(side="right", padx=16)
         self.key_msg = tk.Label(keyf, text="", bg=CARD, fg=BAD, font=FN["tiny"], anchor="e")
         self.key_msg.pack(side="bottom", anchor="e")
-        tk.Label(keyf, text="Cevap anahtarı", bg=CARD, fg=MUTED, font=FN["small"]).pack(side="left", padx=(0, 8))
+        tk.Label(keyf, text="Answer key", bg=CARD, fg=MUTED, font=FN["small"]).pack(side="left", padx=(0, 8))
         self.key_var = tk.StringVar(value=GC.DEFAULT_KEY)
         self.key_entry = tk.Entry(keyf, textvariable=self.key_var, width=22, font=FN["key"], relief="flat", bd=0, fg=INPUT_FG, bg=INPUT_BG,
                                   insertbackground=INPUT_FG, highlightthickness=1, highlightbackground=LINE, highlightcolor=PRIMARY, justify="center")
@@ -376,14 +376,14 @@ class App:
         self.key_entry.bind("<Return>", lambda e: self.rerun())
 
         # --- üç kart
-        self.card_photo, self.cv_photo = self._image_card("1 · Fotoğraf ve bulunan kâğıt köşeleri")
-        self.card_sheet, self.cv_sheet = self._image_card("2 · Düzeltilmiş sayfa  (yeşil doğru · kırmızı yanlış · turuncu çoklu)")
+        self.card_photo, self.cv_photo = self._image_card("1 · Photo and detected paper corners")
+        self.card_sheet, self.cv_sheet = self._image_card("2 · Rectified sheet  (green correct · red wrong · orange multiple)")
         self.card_res = self._result_card()
         self.cv_photo.bind("<Button-1>", self._empty_click)
 
         # --- örnek şeridi
         self.gal_frame = self._frame()
-        tk.Label(self.gal_frame, text="Örnek fotoğraflar — birine tıklayın    (⚠ = bilerek bozulmuş demo fotoğrafı)", bg=CARD, fg=MUTED, font=FN["small"],
+        tk.Label(self.gal_frame, text="Sample photos — click one    (⚠ = deliberately degraded demo photo)", bg=CARD, fg=MUTED, font=FN["small"],
                  anchor="w").pack(fill="x", padx=12, pady=(8, 2))
         self.gal = tk.Canvas(self.gal_frame, height=124, bg=CARD, highlightthickness=0, bd=0)
         self.gal.pack(fill="x", padx=6)
@@ -393,7 +393,7 @@ class App:
         self.gal.bind("<MouseWheel>", lambda e: self.gal.xview_scroll(-1 if e.delta > 0 else 1, "units"))
         self.gal.bind("<Button-4>", lambda e: self.gal.xview_scroll(-1, "units"))
         self.gal.bind("<Button-5>", lambda e: self.gal.xview_scroll(1, "units"))
-        self.gal.create_text(14, 60, anchor="w", text="Küçük resimler yükleniyor…", fill=DIM, font=FN["small"], tags="loading")
+        self.gal.create_text(14, 60, anchor="w", text="Loading thumbnails…", fill=DIM, font=FN["small"], tags="loading")
 
         m = self.MARGIN
         self.win = {}
@@ -411,14 +411,14 @@ class App:
 
     def _result_card(self):
         box = self._frame()
-        tk.Label(box, text="3 · Sonuç", bg=CARD, fg=TEXT, font=FN["title"], anchor="w").pack(fill="x", padx=14, pady=(12, 0))
+        tk.Label(box, text="3 · Result", bg=CARD, fg=TEXT, font=FN["title"], anchor="w").pack(fill="x", padx=14, pady=(12, 0))
         # düğmeler önce (altta) paketlenir: yer dar olsa da kesilmez
         btns = tk.Frame(box, bg=CARD)
         btns.pack(side="bottom", fill="x", padx=12, pady=(2, 12))
-        self.btn_save = RoundButton(btns, "💾  Sonuçları kaydet", self.save, style="violet", width=210, height=40, font="btn_small")
+        self.btn_save = RoundButton(btns, "💾  Save results", self.save, style="violet", width=210, height=40, font="btn_small")
         self.btn_save.pack(side="left")
         self.btn_save.set_enabled(False)
-        self.btn_folder = RoundButton(btns, "Klasörü aç", self.open_folder, style="secondary", width=120, height=40, font="btn_small")
+        self.btn_folder = RoundButton(btns, "Open folder", self.open_folder, style="secondary", width=120, height=40, font="btn_small")
         self.btn_folder.pack(side="left", padx=8)
         self.btn_folder.set_enabled(False)
 
@@ -577,8 +577,8 @@ class App:
                 cv.create_oval(x - 3.5, y - 3.5, x + 3.5, y + 3.5, fill=PRIMARY if filled else "", outline=PRIMARY, width=1, tags="hdr")
         cv.create_text(m + 56, 30, anchor="w", text="OMR", fill=HEAD_ACCENT, font=FN["head"], tags="hdr")
         dx = FN["head"].measure("OMR ")
-        cv.create_text(m + 56 + dx, 30, anchor="w", text="· Otomatik Cevap Kâğıdı Okuyucu" + (" ❄" if KIND == "snow" else ""), fill=HEAD_TITLE, font=FN["head"], tags="hdr")
-        cv.create_text(m + 56, 56, anchor="w", text="Kâğıt bulunur, düzeltilir, okunur ve puanlanır.", fill=HEAD_SUB, font=FN["head_sub"], tags="hdr")
+        cv.create_text(m + 56 + dx, 30, anchor="w", text="· Automatic Answer Sheet Reader" + (" ❄" if KIND == "snow" else ""), fill=HEAD_TITLE, font=FN["head"], tags="hdr")
+        cv.create_text(m + 56, 56, anchor="w", text="The paper is found, straightened, read and graded.", fill=HEAD_SUB, font=FN["head_sub"], tags="hdr")
         cv.tag_raise("hdr")
         self._draw_stepper()
 
@@ -666,11 +666,11 @@ class App:
         cv.delete("all")
         cv.create_rectangle(8, 8, w - 8, h - 8, outline=LINE, dash=(7, 5), width=2)
         cv.create_text(w // 2, h // 2 - 52, text="📷", font=FN["icon"], fill=DIM)
-        cv.create_text(w // 2, h // 2 + 14, text="Fotoğraf seçmek için tıklayın", font=FN["hero"], fill=TEXT)
-        cv.create_text(w // 2, h // 2 + 44, text="ya da aşağıdan bir örnek seçin", font=FN["body"], fill=MUTED)
+        cv.create_text(w // 2, h // 2 + 14, text="Click to choose a photo", font=FN["hero"], fill=TEXT)
+        cv.create_text(w // 2, h // 2 + 44, text="or pick a sample below", font=FN["body"], fill=MUTED)
         w2, h2 = self._size(self.cv_sheet)
         self.cv_sheet.delete("all")
-        self.cv_sheet.create_text(w2 // 2, h2 // 2, text="Okunan sayfa burada görünecek", font=FN["body"], fill=DIM)
+        self.cv_sheet.create_text(w2 // 2, h2 // 2, text="The rectified sheet will appear here", font=FN["body"], fill=DIM)
 
     def _show_preview(self, scan):
         """Seçilen ham fotoğrafı (hızlı, küçük) gösterir; scan=True ise üstünde tarama çizgisi gezer."""
@@ -696,7 +696,7 @@ class App:
         cv.delete("all")
         w, h = self._size(cv)
         dots = "." * (int(time.time() * 3) % 4)
-        cv.create_text(w // 2, h // 2 - 12, text="Okunuyor" + dots, font=FN["hero"], fill=PRIMARY)
+        cv.create_text(w // 2, h // 2 - 12, text="Reading" + dots, font=FN["hero"], fill=PRIMARY)
         cv.create_text(w // 2, h // 2 + 24, text=self.stage_text, font=FN["body"], fill=MUTED)
 
     def _draw_failed(self):
@@ -704,7 +704,7 @@ class App:
         cv = self.cv_sheet
         w, h = self._size(cv)
         cv.delete("all")
-        cv.create_text(w // 2, h // 2, text="Bu fotoğraftan sayfa çıkarılamadı", font=FN["body"], fill=BAD)
+        cv.create_text(w // 2, h // 2, text="A sheet could not be extracted from this photo", font=FN["body"], fill=BAD)
         self.cv_photo.configure(cursor="hand2")
 
     def _draw_cancelled(self):
@@ -712,8 +712,8 @@ class App:
         cv.configure(cursor="arrow")
         w, h = self._size(cv)
         cv.delete("all")
-        cv.create_text(w // 2, h // 2 - 12, text="Okuma iptal edildi", font=FN["hero"], fill=WARN)
-        cv.create_text(w // 2, h // 2 + 22, text="Başka bir fotoğrafa tıklayın ya da\n«Yeniden değerlendir»e basın", font=FN["body"], fill=MUTED, justify="center")
+        cv.create_text(w // 2, h // 2 - 12, text="Reading cancelled", font=FN["hero"], fill=WARN)
+        cv.create_text(w // 2, h // 2 + 22, text="Click another photo or press\n“Re-read”", font=FN["body"], fill=MUTED, justify="center")
 
     def _empty_click(self, _e):
         if not self.data and not self.busy:
@@ -773,8 +773,8 @@ class App:
 
     def choose_file(self):
         start = os.path.join(GC.ROOT, "data", "photos")
-        path = filedialog.askopenfilename(title="Cevap kâğıdı fotoğrafını seçin", initialdir=start if os.path.isdir(start) else None,
-                                          filetypes=[("Fotoğraflar", "*.jpg *.jpeg *.png *.bmp *.tif *.tiff"), ("Tüm dosyalar", "*.*")])
+        path = filedialog.askopenfilename(title="Choose a photo of the answer sheet", initialdir=start if os.path.isdir(start) else None,
+                                          filetypes=[("Photos", "*.jpg *.jpeg *.png *.bmp *.tif *.tiff"), ("All files", "*.*")])
         if path:
             self.run(path)
 
@@ -784,7 +784,7 @@ class App:
 
     def toggle_thumbs(self):
         self.thumbs_open = not self.thumbs_open
-        self.btn_thumbs.set_text("Örnekler ▾" if self.thumbs_open else "Örnekler ▸")
+        self.btn_thumbs.set_text("Samples ▾" if self.thumbs_open else "Samples ▸")
         self.relayout()
 
     def cancel(self):
@@ -798,7 +798,7 @@ class App:
         self.gauge.reset()
         self._show_preview(False)
         self._draw_cancelled()
-        self._status("İptal edildi. Başka bir fotoğraf seçebilir ya da «Yeniden değerlendir»e basabilirsin.")
+        self._status("Cancelled. Pick another photo or press “Re-read”.")
 
     def run(self, path):
         """Yeni okuma başlatır; bir okuma sürüyorsa onu iptal edip yenisine geçer."""
@@ -823,7 +823,7 @@ class App:
         self._set_stage(0)
         self._show_preview(True)
         self._draw_busy()
-        self.status.configure(text=f"Okunuyor: {os.path.basename(path)}")
+        self.status.configure(text=f"Reading: {os.path.basename(path)}")
         q = self.q
 
         def progress(name):
@@ -856,7 +856,7 @@ class App:
             self.pulse = not self.pulse
             self._draw_stepper()
             self._draw_busy()
-            self.status.configure(text=f"Okunuyor: {os.path.basename(self.current_path or '')} … {time.time() - self.t_start:.0f} sn")
+            self.status.configure(text=f"Reading: {os.path.basename(self.current_path or '')} … {time.time() - self.t_start:.0f} s")
         self.root.after(220, self._poll)
 
     def _finished(self, data):
@@ -875,7 +875,7 @@ class App:
         self.gauge.error()
         self._show_banner("error", data["title"], data["message"])
         self._draw_failed()
-        self._status(f"Okunamadı: {os.path.basename(data['path'])}")
+        self._status(f"Could not read: {os.path.basename(data['path'])}")
 
     def _show_result(self, data, animate):
         self._set_stage(5)
@@ -883,7 +883,7 @@ class App:
         for k, v in data["counts"].items():
             self.chips.set(k, str(v))
         if data["warnings"]:
-            self._show_banner("warn", "Dikkat", "\n".join("• " + w for w in data["warnings"]))
+            self._show_banner("warn", "Warning", "\n".join("• " + w for w in data["warnings"]))
         self.btn_save.set_enabled(True)
         self.btn_folder.set_enabled(bool(self.saved_dir))
         self._draw_images()
@@ -895,7 +895,7 @@ class App:
                 self._tile_set(rid, i, no, read, tag)
         if animate:
             self.saved_dir = None
-            self._status(f"Bitti: {os.path.basename(data['path'])} — {data['seconds']:.1f} sn.   Bir soru kutucuğuna tıklayınca sayfada o satır işaretlenir.")
+            self._status(f"Done: {os.path.basename(data['path'])} — {data['seconds']:.1f} s.   Click a question tile to highlight its row on the sheet.")
 
     def _tile_set(self, rid, i, no, read, tag):
         if rid != self.run_id or not self.data:           # bu arada yeni bir okuma başladıysa eski sonucu yazma
@@ -909,7 +909,7 @@ class App:
     def _tile_hover(self, q, over):
         if over and self.data and q is not None:
             no, read, key, text, tag = self.data["rows"][q]
-            self.status.configure(text=f"Soru {no}:  okunan = {read}   ·   anahtar = {key}   ·   {text}")
+            self.status.configure(text=f"Question {no}:  read = {read}   ·   key = {key}   ·   {text}")
         else:
             self.status.configure(text=self._status_default)
 
@@ -926,10 +926,10 @@ class App:
         try:
             self.saved_dir = GC.save_outputs(self.data)
         except OSError as e:
-            self._status(f"Kaydedilemedi: {e}")
+            self._status(f"Could not save: {e}")
             return
         self.btn_folder.set_enabled(True)
-        self._status(f"Kaydedildi: {self.saved_dir}")
+        self._status(f"Saved: {self.saved_dir}")
 
     def open_folder(self):
         if not self.saved_dir:
@@ -942,7 +942,7 @@ class App:
             else:
                 subprocess.Popen(["xdg-open", self.saved_dir])
         except OSError as e:
-            self._status(f"Klasör açılamadı: {e}")
+            self._status(f"Could not open folder: {e}")
 
     # ------------------------------------------------------------------ görüntü çizimi
     def _schedule_redraw(self):

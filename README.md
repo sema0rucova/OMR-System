@@ -24,7 +24,7 @@ Press Esc or the red cancel button to stop a reading; you can pick another photo
 Pick a photo (or an example from the list) → the photo with the detected corners, the rectified sheet with marked answers (green correct, red wrong, orange multiple), the score and a per-question table appear side by side; results can be saved to `outputs/gui/`. Logic lives in `src/gui_core.py` (tested), the window in `src/gui.py`, colours in `src/gui_theme.py`.
 Example output (sheet with 3 intentional double marks):
 ```
-Correct: 17  Wrong: 0  Blank: 0  Invalid (multiple marks): 3        # (printed in Turkish by the program)
+Correct: 17  Wrong: 0  Blank: 0  Invalid (multiple marks): 3        # (English output)
 Score: 17 / 20  (85%)
 ```
 Options: `--key` (20 letters, default `config.ANSWER_KEY`), `--corners x1,y1,...,x4,y4` (skip automatic paper detection),

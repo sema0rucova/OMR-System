@@ -51,7 +51,7 @@ def test_gradient_shadow_default_method_reads_correctly():
 def test_misalignment_warning_when_refinement_off():
     photo = make_photo(CORN, print_shift=(3.0, -6.0), print_scale=(0.991, 1.0))
     r = M.process_gray(photo, refine=False, reference=REF)
-    assert not r["alignment"]["aligned"] and any("hizalanamadı" in w for w in r["warnings"])
+    assert not r["alignment"]["aligned"] and any("aligned exactly" in w for w in r["warnings"])
     assert M.process_gray(photo, refine=True, reference=REF)["warnings"] == []
 
 
@@ -89,7 +89,7 @@ def test_wrong_form_raises_mismatch():
     try:
         M.process_gray(make_photo(CORN, sheet=blank_paper), reference=REF)
     except M.SheetMismatch as e:
-        assert "şablonla eşleşmiyor" in str(e)
+        assert "does not match the template" in str(e)
         return
     raise AssertionError("SheetMismatch beklenir")
 
@@ -110,7 +110,7 @@ def test_real_photos_match_ground_truth():
         assert r["alignment"]["aligned"]
     # yarım dolu işaret (sheetE_left_tilt q7) belirsiz olarak bildirilmeli
     r = M.process_file("data/photos/sheetE_left_tilt.jpg", reference=REF)
-    assert 6 in r["uncertain"] and any("belirsiz" in w for w in r["warnings"])
+    assert 6 in r["uncertain"] and any("uncertain" in w for w in r["warnings"])
 
 
 def test_parse_key_and_corners():
@@ -119,7 +119,7 @@ def test_parse_key_and_corners():
         try:
             M.parse_key(bad)
         except Exception as e:
-            assert "20" in str(e) or "cevap" in str(e)
+            assert "20" in str(e) or "answer key" in str(e)
         else:
             raise AssertionError(bad)
     assert M.parse_corners("0,0;10,0;10,20;0,20").shape == (4, 2)
@@ -154,9 +154,9 @@ def test_cli_errors_are_clear_not_tracebacks():
         p = os.path.join(d, "gri.png")
         Image.fromarray(np.full((300, 200), 100, np.uint8)).save(p)
         code, out, err = run_cli([p])
-        assert code == 2 and "Kâğıt bulunamadı" in err and "Traceback" not in err and out == ""
+        assert code == 2 and "Paper not found" in err and "Traceback" not in err and out == ""
         code, out, err = run_cli([os.path.join(d, "yok.jpg")])
-        assert code == 2 and "HATA" in err and "Traceback" not in err
+        assert code == 2 and "ERROR" in err and "Traceback" not in err
 
 
 def test_cli_multiple_files_continue_after_error():
@@ -165,7 +165,7 @@ def test_cli_multiple_files_continue_after_error():
         p = os.path.join(d, "gri.png")
         Image.fromarray(np.full((300, 200), 100, np.uint8)).save(p)
         code, out, err = run_cli([p, "data/photos/sheetA_flat.jpg"])
-        assert code == 2 and "Puan: 20 / 20" in out and "Kâğıt bulunamadı" in err
+        assert code == 2 and "Score: 20 / 20" in out and "Paper not found" in err
 
 
 if __name__ == "__main__":

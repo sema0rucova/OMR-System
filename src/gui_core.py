@@ -23,7 +23,7 @@ DEFAULT_KEY = "".join(C.ANSWER_KEY)
 IMAGE_EXTS = ("*.jpg", "*.jpeg", "*.png", "*.bmp", "*.tif", "*.tiff")
 
 # tablo/sonuç metinleri (kullanıcıya gösterilen)
-STATUS_TEXT = {G.CORRECT: "✓ Doğru", G.WRONG: "✗ Yanlış", G.BLANK: "– Boş", G.INVALID: "? Çoklu işaret"}
+STATUS_TEXT = {G.CORRECT: "✓ Correct", G.WRONG: "✗ Wrong", G.BLANK: "– Blank", G.INVALID: "? Multiple marks"}
 
 
 def sample_photos():
@@ -42,26 +42,26 @@ def parse_key_text(text):
     """Girilen cevap anahtarını doğrular. Döndürür (anahtar_listesi, None) ya da (None, hata_mesajı)."""
     s = "".join(str(text).split()).upper()
     if len(s) != C.NUM_QUESTIONS:
-        return None, f"Cevap anahtarı {C.NUM_QUESTIONS} harf olmalı (şu an {len(s)})."
+        return None, f"The answer key must have {C.NUM_QUESTIONS} letters (currently {len(s)})."
     bad = sorted({ch for ch in s if ch not in C.OPTIONS})
     if bad:
-        return None, f"Sadece {', '.join(C.OPTIONS)} harfleri kullanılabilir (hatalı: {', '.join(bad)})."
+        return None, f"Only the letters {', '.join(C.OPTIONS)} are allowed (invalid: {', '.join(bad)})."
     return list(s), None
 
 
 def friendly_error(exc):
     """İstisna -> (başlık, açıklama). Kullanıcıya traceback göstermemek için."""
     if isinstance(exc, PaperNotFound):
-        return ("Kâğıt bulunamadı",
-                "Fotoğrafta cevap kâğıdının dört köşesi net ve tam görünmüyor. Kâğıdı düz bir yüzeye koyup, "
-                "dört köşesi de kadraja girecek şekilde ve yeterli ışıkta yeniden çekin.\n\nTeknik ayrıntı: " + str(exc))
+        return ("Paper not found",
+                "The four corners of the answer sheet are not clearly and fully visible in the photo. Place the sheet on a flat surface, "
+                "keep all four corners in the frame, use enough light and take the photo again.\n\nTechnical detail: " + str(exc))
     if isinstance(exc, M.SheetMismatch):
-        return ("Kâğıt şablonla eşleşmedi",
-                "Kâğıt bulundu ama üzerindeki baloncuk düzeni bu projenin cevap kâğıdına benzemiyor. Fotoğraf çok bulanık, "
-                "çok küçük ya da farklı bir kâğıt olabilir. Doğru kâğıdı net bir şekilde çekin.\n\nTeknik ayrıntı: " + str(exc))
+        return ("Sheet does not match the template",
+                "A paper was found but its bubble layout does not look like this project's answer sheet. The photo may be too blurry, "
+                "too small, or a different sheet. Photograph the correct sheet clearly.\n\nTechnical detail: " + str(exc))
     if isinstance(exc, (OSError, ValueError)):
-        return ("Fotoğraf açılamadı", "Dosya okunamadı ya da bir görüntü dosyası değil.\n\nTeknik ayrıntı: " + str(exc))
-    return ("Beklenmeyen bir hata", "Program bu fotoğrafı işlerken beklenmeyen bir hatayla karşılaştı. Başka bir fotoğraf deneyin.\n\nTeknik ayrıntı: "
+        return ("Photo could not be opened", "The file could not be read or is not an image file.\n\nTechnical detail: " + str(exc))
+    return ("Unexpected error", "The program hit an unexpected error while processing this photo. Try another photo.\n\nTechnical detail: "
             + f"{type(exc).__name__}: {exc}")
 
 
@@ -74,9 +74,9 @@ def table_rows(result, key):
 
 
 # hattın aşamaları (main.process_gray'ın progress() çağrılarıyla aynı sıra) ve ekranda görünen adları
-STAGES = [("corners", "Kâğıdı bul", "Kâğıt aranıyor…"), ("orientation", "Yön", "Kâğıdın yönü bulunuyor…"),
-          ("warp", "Düzelt", "Sayfa düzeltiliyor (perspektif)…"), ("alignment", "Hizala", "Hizalama kontrol ediliyor…"),
-          ("read", "Oku", "İşaretler okunuyor ve puanlanıyor…")]
+STAGES = [("corners", "Find paper", "Looking for the paper…"), ("orientation", "Orientation", "Finding the sheet orientation…"),
+          ("warp", "Straighten", "Straightening the page (perspective)…"), ("alignment", "Align", "Checking the alignment…"),
+          ("read", "Read", "Reading the marks and grading…")]
 STAGE_KEYS = [k for k, _, _ in STAGES]
 
 

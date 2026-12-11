@@ -23,7 +23,7 @@ def structuring_element(shape="square", size=3):
     disk   : daire (yarıçap = size//2) -> yönden bağımsız (size=3'te artıyla aynı)
     """
     if size % 2 == 0 or size < 1:
-        raise ValueError("size tek ve pozitif olmalı")
+        raise ValueError("size must be odd and positive")
     r = size // 2
     y, x = np.mgrid[-r:r + 1, -r:r + 1]
     if shape == "square":

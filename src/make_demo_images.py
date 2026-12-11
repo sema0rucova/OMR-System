@@ -14,7 +14,7 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 def save(gray, name):
     os.makedirs(OUT, exist_ok=True)
     Image.fromarray(np.clip(gray, 0, 255).astype(np.uint8)).save(os.path.join(OUT, name), quality=92)
-    print("yazıldı:", name)
+    print("written:", name)
 
 
 def main():

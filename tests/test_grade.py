@@ -111,7 +111,7 @@ def test_format_report_contains_counts():
     a = list(KEY)
     r = G.grade(a, _st(a))
     txt = G.format_report(r, a)
-    assert "Doğru: 20" in txt and "Puan: 20 / 20" in txt and txt.count("✓") == 20
+    assert "Correct: 20" in txt and "Score: 20 / 20" in txt and txt.count("✓") == 20
 
 
 if __name__ == "__main__":

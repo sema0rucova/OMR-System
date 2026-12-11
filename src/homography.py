@@ -43,12 +43,12 @@ def solve_linear(A, b, tol=1e-12):
     b = np.array(b, dtype=np.float64)
     n = A.shape[0]
     if A.shape != (n, n) or b.shape != (n,):
-        raise ValueError("A kare (n,n), b (n,) olmalı")
+        raise ValueError("A must be square (n,n) and b must be (n,)")
     scale = max(np.abs(A).max(), 1.0)
     for k in range(n):
         p = k + int(np.argmax(np.abs(A[k:, k])))      # en büyük pivotun satırı
         if abs(A[p, k]) < tol * scale:
-            raise ValueError("sistem tekil: köşeler dejenere (örn. 3 nokta aynı doğru üzerinde)")
+            raise ValueError("singular system: degenerate corners (e.g. 3 points on one line)")
         if p != k:
             A[[k, p]] = A[[p, k]]
             b[[k, p]] = b[[p, k]]
@@ -69,7 +69,7 @@ def _check_points(src, dst):
     src = np.asarray(src, dtype=np.float64)
     dst = np.asarray(dst, dtype=np.float64)
     if src.shape != (4, 2) or dst.shape != (4, 2):
-        raise ValueError("src ve dst (4,2) olmalı")
+        raise ValueError("src and dst must be (4,2)")
     return src, dst
 
 
@@ -127,7 +127,7 @@ def compute_homography(src_pts, dst_pts, normalize=True):
     Hn = np.append(h, 1.0).reshape(3, 3)
     H = Td_i @ Hn @ Ts if normalize else Hn
     if abs(H[2, 2]) < 1e-15:
-        raise ValueError("H[2,2] ~ 0: dönüşüm sonsuza gidiyor")
+        raise ValueError("H[2,2] ~ 0: the transform goes to infinity")
     return H / H[2, 2]
 
 
@@ -139,7 +139,7 @@ def apply_homography(H, pts):
     q = np.c_[p, np.ones(len(p))] @ np.asarray(H).T
     w = q[:, 2:3]
     if np.any(np.abs(w) < 1e-12):
-        raise ValueError("homojen koordinat w ~ 0: nokta sonsuza gidiyor")
+        raise ValueError("homogeneous coordinate w ~ 0: the point goes to infinity")
     out = q[:, :2] / w
     return out[0] if single else out
 
@@ -157,7 +157,7 @@ def invert_homography(H):
     a, b, c = H[0]; d, e, f = H[1]; g, h, i = H[2]
     det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
     if abs(det) < 1e-18:
-        raise ValueError("H tekil")
+        raise ValueError("H is singular")
     adj = np.array([[e * i - f * h, c * h - b * i, b * f - c * e],
                     [f * g - d * i, a * i - c * g, c * d - a * f],
                     [d * h - e * g, b * g - a * h, a * e - b * d]])

@@ -23,7 +23,7 @@ from .homography import a4_paper_corners_in_sheet
 def _inv2(M):
     det = M[0, 0] * M[1, 1] - M[0, 1] * M[1, 0]
     if abs(det) < 1e-9:
-        raise ValueError("tekil afin")
+        raise ValueError("singular affine")
     return np.array([[M[1, 1], -M[0, 1]], [-M[1, 0], M[0, 0]]]) / det
 
 
@@ -57,7 +57,7 @@ def refine_registration(gray, corners, reference, iters=1, search=14, min_valid_
         mag = np.hypot(off[:, 0], off[:, 1])
         info["history"].append(float(mag[ok].mean()) if ok.any() else float("nan"))
         if ok.sum() < max(min_valid, min_valid_frac * len(centers)):
-            info["note"] = f"yeterli baloncuk eşleşmedi ({int(ok.sum())}/{len(centers)}); düzeltme uygulanmadı"
+            info["note"] = f"not enough bubbles matched ({int(ok.sum())}/{len(centers)}); no correction applied"
             break
         if it == iters:
             break
@@ -71,7 +71,7 @@ def refine_registration(gray, corners, reference, iters=1, search=14, min_valid_
     if info["applied"] and np.isfinite(info["history"][-1]) and np.isfinite(info["history"][0]) \
             and info["history"][-1] > info["history"][0]:
         # düzeltme kaymayı kötüleştirdiyse (beklenmez) ham sonucu döndür
-        info.update(applied=False, note="düzeltme kaymayı azaltmadı; ham düzleştirme döndürüldü")
+        info.update(applied=False, note="the correction did not reduce the offset; the raw straightened page was returned")
         T0 = a4_paper_corners_in_sheet() if target is None else np.asarray(target, dtype=np.float64)
         return W.warp_perspective(gray, corners, target=T0), info
     return best_flat, info

@@ -41,16 +41,16 @@ def _quad_checks(quad, shape, min_area_frac=0.10, max_area_frac=0.995, min_ratio
     area = abs(K.polygon_area(quad))
     frac = area / float(h * w)
     if frac < min_area_frac:
-        return False, f"dörtgen çok küçük (görüntünün %{100 * frac:.1f}'i; en az %{100 * min_area_frac:.0f})"
+        return False, f"quadrilateral too small ({100 * frac:.1f}% of the image; at least {100 * min_area_frac:.0f}% needed)"
     if frac > max_area_frac:
-        return False, f"dörtgen görüntüyü tamamen kaplıyor (%{100 * frac:.1f}); kâğıt dış çerçeveyle karışmış olabilir"
+        return False, f"quadrilateral covers the whole image ({100 * frac:.1f}%); the paper may be merged with the outer frame"
     from .homography import is_convex_quad
     if not is_convex_quad(quad):
-        return False, "dörtgen dışbükey değil"
+        return False, "quadrilateral is not convex"
     sides = np.sqrt(((np.roll(quad, -1, axis=0) - quad) ** 2).sum(axis=1))
     long_, short_ = max(sides.max(), 1e-9), max(sides.min(), 1e-9)
     if long_ / short_ > 6.0:
-        return False, "dörtgenin bir kenarı diğerlerinin yanında çok kısa"
+        return False, "one side of the quadrilateral is much shorter than the others"
     return True, ""
 
 
@@ -89,34 +89,34 @@ def detect_paper(gray, work_side=WORK_SIDE, refine=True, n_candidates=3):
     """
     gray = np.asarray(gray, dtype=np.float64)
     if gray.ndim != 2:
-        raise ValueError("gri (H,W) görüntü bekleniyor")
+        raise ValueError("expected a grayscale (H,W) image")
     k = max(1, math.ceil(max(gray.shape) / work_side))
     small = P.shrink(gray, work_side)
     edges = edge_image(small)
     labels, n = K.label_components(edges, 8)
     if n == 0:
-        raise PaperNotFound("Kâğıt bulunamadı: görüntüde kenar yok, neredeyse düz (boş, aşırı karanlık veya aşırı parlak olabilir).")
+        raise PaperNotFound("Paper not found: the image has no edges and is almost flat (it may be blank, too dark or too bright).")
     cand = K.largest_components(labels, n, count=n_candidates)
     best, reasons = None, []
     for lab in cand:
         pts = K.component_points(labels, lab)
         if len(pts) < 50:
-            reasons.append(f"bileşen {lab}: çok küçük ({len(pts)} piksel)")
+            reasons.append(f"component {lab}: too small ({len(pts)} pixels)")
             continue
         hull = K.convex_hull(pts)
         if len(hull) < 4:
-            reasons.append(f"bileşen {lab}: zarf 4'ten az köşeli")
+            reasons.append(f"component {lab}: hull has fewer than 4 corners")
             continue
         quad = K.order_corners(K.best_quadrilateral(hull))
         ok, why = _quad_checks(quad, small.shape)
         if not ok:
-            reasons.append(f"bileşen {lab}: {why}")
+            reasons.append(f"component {lab}: {why}")
             continue
         area = abs(K.polygon_area(quad))
         if best is None or area > best["area"]:
             best = dict(label=lab, pts=pts, hull=hull, quad=quad, area=area)
     if best is None:
-        raise PaperNotFound("Kâğıt bulunamadı. " + "; ".join(reasons))
+        raise PaperNotFound("Paper not found. " + "; ".join(reasons))
     quad = best["quad"]
     info = dict(n_components=int(n), candidates=[int(c) for c in cand], hull_vertices=int(len(best["hull"])))
     corners_small = quad
@@ -131,7 +131,7 @@ def detect_paper(gray, work_side=WORK_SIDE, refine=True, n_candidates=3):
                 corners_small = ref
                 info.update(det, refined=True, drift_px=drift)
             else:
-                info.update(refined=False, refine_rejected=why or f"kayma {drift:.1f}px çok büyük")
+                info.update(refined=False, refine_rejected=why or f"offset of {drift:.1f}px is too large")
         except ValueError as e:
             info.update(refined=False, refine_rejected=str(e))
     # küçültülmüş piksel koordinatını orijinale çevir: blok ortalaması merkezi (k-1)/2 kayar

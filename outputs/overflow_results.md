@@ -1,21 +1,22 @@
-# Taşma deneyi sonuçları
+# Overflow experiment results
 
-Ölçüm: boş şablon + yapay işaret -> gerçek okuma hattı (`grade.read_sheet`). İç şıklar B/C/D, 20 soru, ideal koşul (kamera gürültüsü yok).
-1 piksel ≈ 0.212 mm (A4 baskı, 15 mm kenar boşluğu). BUBBLE_R = 12 px (≈ 2.5 mm), şık aralığı 52 px (≈ 11.0 mm), satır aralığı 62 px (≈ 13.1 mm).
-Karar parametreleri: FILL_THRESHOLD=0.4, FILL_REL=0.7, ölçüm diski yarıçapı 7.2 px.
+Method: blank template + synthetic mark -> the real reading pipeline (`grade.read_sheet`). Inner options B/C/D, 20 questions, ideal conditions (no camera noise).
+1 pixel ≈ 0.212 mm (A4 print, 15 mm margins). BUBBLE_R = 12 px (≈ 2.5 mm), option spacing 52 px (≈ 11.0 mm), row spacing 62 px (≈ 13.1 mm).
+Decision parameters: FILL_THRESHOLD=0.4, FILL_REL=0.7, measuring-disc radius 7.2 px.
 
-| Yöntem | Tür | İlk bozulma | Baskın bozulma | Doğru ≤ %50 | İlk çoklu işaret | İlk yanlış şık | İlk sahte işaret |
+| Method | Type | First failure | Dominant failure | Correct ≤ 50% | First multiple mark | First wrong option | First spurious mark |
 |---|---|---|---|---|---|---|---|
-| adaptive | Büyüyen leke (her yöne) | 31 px (6.6 mm) | blank | 31 px (6.6 mm) | 39 px (8.3 mm) | — | 49 px (10.4 mm) |
-| adaptive | Yana kayma (komşu şığa doğru) | 11 px (2.3 mm) | blank | 11 px (2.3 mm) | — | 42 px (8.9 mm) | — |
-| adaptive | Aşağı kayma (alt satıra doğru) | 11 px (2.3 mm) | blank | 11 px (2.3 mm) | — | — | 52 px (11.0 mm) |
-| adaptive | 5 px kalın çizgi, uzunluk artar | — | — | — | — | — | — |
-| adaptive | Komşuya uzanan çizgi, kalınlık artar | 9 px (1.9 mm) | multiple | 9 px (1.9 mm) | 9 px (1.9 mm) | — | — |
-| otsu | Büyüyen leke (her yöne) | 42 px (8.9 mm) | multiple | 42 px (8.9 mm) | 42 px (8.9 mm) | — | 49 px (10.4 mm) |
-| otsu | Yana kayma (komşu şığa doğru) | 11 px (2.3 mm) | blank | 11 px (2.3 mm) | — | 42 px (8.9 mm) | — |
-| otsu | Aşağı kayma (alt satıra doğru) | 11 px (2.3 mm) | blank | 11 px (2.3 mm) | — | — | 52 px (11.0 mm) |
-| otsu | 5 px kalın çizgi, uzunluk artar | — | — | — | — | — | — |
-| otsu | Komşuya uzanan çizgi, kalınlık artar | 9 px (1.9 mm) | multiple | 9 px (1.9 mm) | 9 px (1.9 mm) | — | — |
+| adaptive | Growing blob (all directions) | 31 px (6.6 mm) | blank | 31 px (6.6 mm) | 39 px (8.3 mm) | — | 49 px (10.4 mm) |
+| adaptive | Sideways shift (towards the neighbouring option) | 11 px (2.3 mm) | blank | 11 px (2.3 mm) | — | 42 px (8.9 mm) | — |
+| adaptive | Downward shift (towards the next row) | 11 px (2.3 mm) | blank | 11 px (2.3 mm) | — | — | 52 px (11.0 mm) |
+| adaptive | 5 px pen line, length grows | — | — | — | — | — | — |
+| adaptive | Line reaching the neighbour, thickness grows | 9 px (1.9 mm) | multiple | 9 px (1.9 mm) | 9 px (1.9 mm) | — | — |
+| otsu | Growing blob (all directions) | 42 px (8.9 mm) | multiple | 42 px (8.9 mm) | 42 px (8.9 mm) | — | 49 px (10.4 mm) |
+| otsu | Sideways shift (towards the neighbouring option) | 11 px (2.3 mm) | blank | 11 px (2.3 mm) | — | 42 px (8.9 mm) | — |
+| otsu | Downward shift (towards the next row) | 11 px (2.3 mm) | blank | 11 px (2.3 mm) | — | — | 52 px (11.0 mm) |
+| otsu | 5 px pen line, length grows | — | — | — | — | — | — |
+| otsu | Line reaching the neighbour, thickness grows | 9 px (1.9 mm) | multiple | 9 px (1.9 mm) | 9 px (1.9 mm) | — | — |
 
-Tanım: *ilk bozulma* = vakaların en az birinin doğru okunmadığı en küçük taşma; *baskın bozulma* = o adımda en sık görülen yanlış sonuç;
-*sahte işaret* = işaret çizilmeyen bir sorunun boş olmayan okunması. Ayrıntılı oranlar: `overflow_results.csv`.
+Definitions: *first failure* = smallest overflow at which at least one case is not read correctly; *dominant failure* = the most frequent wrong outcome at that step;
+*spurious mark* = a question that was not marked is read as non-blank. Detailed rates: `overflow_results.csv`.
+Known limit: with the adaptive threshold (window 61 px) the inside of a very large blob counts as paper, so the question reads blank (≈ 6.6 mm overflow); Otsu does not have this problem.

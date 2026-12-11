@@ -127,7 +127,7 @@ def best_quadrilateral(hull):
     h = np.asarray(hull, dtype=np.float64)
     m = len(h)
     if m < 4:
-        raise ValueError(f"dörtgen için en az 4 zarf köşesi gerekir, {m} var")
+        raise ValueError(f"a quadrilateral needs at least 4 hull corners, got {m}")
     if m == 4:
         return h.copy()
     best, best_idx = -1.0, None
@@ -162,7 +162,7 @@ def order_corners(quad):
     """
     q = np.asarray(quad, dtype=np.float64)
     if len(q) != 4:
-        raise ValueError("4 köşe gerekir")
+        raise ValueError("4 corners needed")
     # Ekranda (y aşağı) saat yönü: shoelace değeri POZİTİF çıkar (y ekseni ters olduğu için)
     if polygon_area(q) < 0:
         q = q[::-1]
@@ -183,7 +183,7 @@ def fit_line(points):
     """
     p = np.asarray(points, dtype=np.float64)
     if len(p) < 2:
-        raise ValueError("doğru için en az 2 nokta gerekir")
+        raise ValueError("a line needs at least 2 points")
     mu = p.mean(axis=0)
     d = p - mu
     sxx, syy, sxy = (d[:, 0] ** 2).sum(), (d[:, 1] ** 2).sum(), (d[:, 0] * d[:, 1]).sum()
@@ -209,7 +209,7 @@ def intersect_lines(l1, l2):
     (n1, c1), (n2, c2) = l1, l2
     det = n1[0] * n2[1] - n1[1] * n2[0]
     if abs(det) < 1e-9:
-        raise ValueError("doğrular paralel")
+        raise ValueError("the lines are parallel")
     return np.array([(c1 * n2[1] - c2 * n1[1]) / det, (n1[0] * c2 - n2[0] * c1) / det])
 
 

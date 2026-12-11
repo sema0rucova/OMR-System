@@ -53,7 +53,7 @@ def integral_image(img):
 def local_mean(img, size):
     """size x size (tek sayı) pencerede yerel ortalama; kenarlarda kenar kopyalama (replicate) ile."""
     if size % 2 == 0 or size < 1:
-        raise ValueError("size tek ve pozitif olmalı")
+        raise ValueError("size must be odd and positive")
     r = size // 2
     P = pad_image(np.asarray(img, dtype=np.float64), r, r, "replicate")
     S = integral_image(P)
@@ -80,4 +80,4 @@ def binarize(img, method="otsu", t=None, mask=None, size=61, c=0.15):
         return threshold_fixed(img, otsu_threshold(img, mask) if t is None else t)
     if method == "adaptive":
         return adaptive_threshold(img, size=size, c=c)
-    raise ValueError(f"bilinmeyen yöntem: {method}")
+    raise ValueError(f"unknown method: {method}")

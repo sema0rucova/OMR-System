@@ -16,7 +16,7 @@ _TILE = {"correct": ("#DCFCE7", "#166534"), "wrong": ("#FEE2E2", "#991B1B"), "bl
 
 PALETTES = {
     "renkli": dict(
-        NAME="Renkli", ICON="☀", KIND="bubbles",
+        NAME="Colorful", ICON="☀", KIND="bubbles",
         BG0="#E8F0FF", SKY=None, CARD="#FFFFFF", LINE="#D3DEF0", TEXT="#0F172A", MUTED="#475569", DIM="#94A3B8",
         ACCENT="#0891B2", ACCENT_DK="#0E7490", VIOLET="#7C3AED", VIOLET_HOVER="#6D28D9",
         GOOD="#16A34A", BAD="#DC2626", WARN="#D97706", ORANGE="#EA580C",
@@ -29,7 +29,7 @@ PALETTES = {
         BLOBS=(("#A78BFA", 0.0), ("#67E8F9", 2.1), ("#F9A8D4", 4.2), ("#86EFAC", 5.5)), BLOB_STRENGTH=0.8,
         PARTICLES=("#A78BFA", "#22D3EE", "#F472B6", "#4ADE80", "#FBBF24"), SNOW_EDGE=None, TILE=_TILE),
     "kis": dict(
-        NAME="Kış", ICON="❄", KIND="snow",
+        NAME="Winter", ICON="❄", KIND="snow",
         BG0="#9CC6EA", SKY=("#7DB4E2", "#B2D3EF"), CARD="#F8FBFF", LINE="#B5D0EA", TEXT="#0B2A4A", MUTED="#3F5F80", DIM="#8FA9C4",
         ACCENT="#1D6FB8", ACCENT_DK="#155A99", VIOLET="#4F63D8", VIOLET_HOVER="#3F51BF",
         GOOD="#15803D", BAD="#C62828", WARN="#B45309", ORANGE="#C2410C",

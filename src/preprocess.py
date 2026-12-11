@@ -68,7 +68,7 @@ def pad_image(img, ph, pw, padding="replicate"):
         rows = np.clip(np.arange(-ph, h + ph), 0, h - 1)   # taşan satır -> kenar satırı
         cols = np.clip(np.arange(-pw, w + pw), 0, w - 1)   # taşan sütun -> kenar sütunu
         return img[rows][:, cols]
-    raise ValueError("padding 'zero' ya da 'replicate' olmalı")
+    raise ValueError("padding must be 'zero' or 'replicate'")
 
 
 def convolve2d(img, kernel, padding="replicate"):
@@ -85,7 +85,7 @@ def convolve2d(img, kernel, padding="replicate"):
     k = np.asarray(kernel, dtype=np.float64)
     kh, kw = k.shape
     if kh % 2 == 0 or kw % 2 == 0:
-        raise ValueError("kernel boyutları tek sayı olmalı (3, 5, 7 ...)")
+        raise ValueError("kernel sizes must be odd numbers (3, 5, 7 ...)")
     h, w = img.shape
     padded = pad_image(img, kh // 2, kw // 2, padding)
     k = k[::-1, ::-1]                       # convolution = çevrilmiş kernel ile korelasyon
@@ -115,7 +115,7 @@ def gaussian_kernel(size, sigma):
     size tek sayı olmalı. sigma büyüdükçe blur artar.
     """
     if size % 2 == 0:
-        raise ValueError("size tek sayı olmalı")
+        raise ValueError("size must be an odd number")
     r = size // 2
     y, x = np.mgrid[-r:r + 1, -r:r + 1].astype(np.float64)
     g = np.exp(-(x ** 2 + y ** 2) / (2.0 * sigma ** 2))

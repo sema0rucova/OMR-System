@@ -1,4 +1,4 @@
-"""Taşma (overflow) deneyi: işaret baloncuğun dışına taşarsa okuma kaç pikselde bozulur?
+"""Overflow experiment: how many pixels can a mark spill or shift outside its bubble before the reading breaks?
 
 Çalıştırma (proje klasöründen):  python -m src.experiment_overflow          (~2-3 dk)
 Çıktılar: outputs/overflow_results.csv, outputs/overflow_fig.png (altyazılı), outputs/overflow_results.md
@@ -37,11 +37,11 @@ PHASES = (0, 1, 2)                           # satır % 3 == faz olan sorular ay
 INK = 15                                     # şablondaki dolu işaretin gri değeri
 CLASSES = ("correct", "wrong_option", "multiple", "blank")
 KINDS = {                                    # tür -> (başlık, adım listesi); adım = taşma miktarı e (piksel)
-    "grow": ("Büyüyen leke (her yöne)", list(range(0, 61))),
-    "shift": ("Yana kayma (komşu şığa doğru)", list(range(0, 61))),
-    "vshift": ("Aşağı kayma (alt satıra doğru)", list(range(0, 66))),
-    "line5": ("5 px kalın çizgi, uzunluk artar", list(range(0, 61))),
-    "linew": ("Komşuya uzanan çizgi, kalınlık artar", list(range(1, 21))),
+    "grow": ("Growing blob (all directions)", list(range(0, 61))),
+    "shift": ("Sideways shift (towards the neighbouring option)", list(range(0, 61))),
+    "vshift": ("Downward shift (towards the next row)", list(range(0, 66))),
+    "line5": ("5 px pen line, length grows", list(range(0, 61))),
+    "linew": ("Line reaching the neighbour, thickness grows", list(range(1, 21))),
 }
 
 
@@ -109,7 +109,7 @@ def run_all(methods=("adaptive", "otsu"), kinds=None, verbose=True):
                 row.update({k: round(v / n, 3) for k, v in counts.items()})
                 rows.append(row)
             if verbose:
-                print(f"  {method:8s} {kind:7s} {time.time() - t0:5.1f} sn", flush=True)
+                print(f"  {method:8s} {kind:7s} {time.time() - t0:5.1f} s", flush=True)
     return rows
 
 
@@ -137,25 +137,25 @@ def thresholds(rows):
 def figure(rows, path):
     fig, axs = plt.subplots(2, 3, figsize=(15, 8.6), sharey=True)
     cols = {"correct": "#2e9e5b", "wrong_option": "#d63031", "multiple": "#f47230", "blank": "#8a8a8a"}
-    names = {"correct": "doğru okundu", "wrong_option": "başka şık okundu", "multiple": "çoklu işaret (geçersiz)", "blank": "boş okundu"}
+    names = {"correct": "read correctly", "wrong_option": "another option read", "multiple": "multiple marks (invalid)", "blank": "read as blank"}
     for ax, kind in zip(axs.ravel(), KINDS):
         rs = [r for r in rows if r["method"] == "adaptive" and r["kind"] == kind]
         x = [r["e"] for r in rs]
         ax.stackplot(x, *[[r[k] for r in rs] for k in CLASSES], colors=[cols[k] for k in CLASSES], labels=[names[k] for k in CLASSES], alpha=0.9)
-        ax.plot(x, [r["spurious"] for r in rs], color="black", lw=1.6, ls="--", label="işaretsiz sorularda sahte işaret oranı")
+        ax.plot(x, [r["spurious"] for r in rs], color="black", lw=1.6, ls="--", label="spurious marks on unmarked questions")
         ax.set_title(KINDS[kind][0], fontsize=11)
-        ax.set_xlabel("çizgi kalınlığı (piksel)" if kind == "linew" else "taşma miktarı (piksel)   [1 px ≈ 0,21 mm]")
+        ax.set_xlabel("line thickness (pixels)" if kind == "linew" else "overflow (pixels)   [1 px ≈ 0.21 mm]")
         ax.set_xlim(x[0], x[-1]); ax.set_ylim(0, 1)
         if kind != "linew":                                      # komşu ölçüm diskinin yakın kenarı (şıklar arası 52 px, satırlar arası 62 px)
             ax.axvline((C.ROW_STEP if kind == "vshift" else C.OPT_STEP) - C.FILL_DISC_FRAC * C.BUBBLE_R, color="#555", lw=0.8, ls=":")
-    axs[0, 0].set_ylabel("vakaların oranı"); axs[1, 0].set_ylabel("vakaların oranı")
+    axs[0, 0].set_ylabel("share of cases"); axs[1, 0].set_ylabel("share of cases")
     ax = axs[1, 2]
     ax.axis("off")
     h, l = axs[0, 0].get_legend_handles_labels()
     ax.legend(h, l, loc="center", fontsize=11, frameon=False)
-    ax.text(0.5, 0.12, "noktalı çizgi: komşu ölçüm diskinin yakın kenarı\n(yatayda 52 − 7,2 ≈ 45 px, düşeyde 62 − 7,2 ≈ 55 px)",
+    ax.text(0.5, 0.12, "dotted line: near edge of the neighbouring measuring disc\n(horizontal 52 − 7.2 ≈ 45 px, vertical 62 − 7.2 ≈ 55 px)",
             ha="center", fontsize=9, color="#444", transform=ax.transAxes)
-    fig.suptitle("Şekil: Taşma deneyi (uyarlamalı eşik, iç şıklar B-C-D, ideal gürültüsüz şablon). Her adımda 3 şık x 20 soru = 60 vaka.",
+    fig.suptitle("Figure: overflow experiment (adaptive threshold, inner options B-C-D, ideal noise-free template). Each step: 3 options x 20 questions = 60 cases.",
                  fontsize=11)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     fig.savefig(path, dpi=130)
@@ -163,18 +163,19 @@ def figure(rows, path):
 
 
 def write_md(rows, th, path):
-    def px(v):                                   # bazı türlerde "taşma" çizgi kalınlığıdır; mm karşılığı yine px x 0,212
+    def px(v):                                   # for "linew" the overflow is the line thickness; mm = px x 0.212
         return "—" if v is None else f"{v} px ({v * MM_PER_PX:.1f} mm)"
-    L = ["# Taşma deneyi sonuçları", "",
-         "Ölçüm: boş şablon + yapay işaret -> gerçek okuma hattı (`grade.read_sheet`). İç şıklar B/C/D, 20 soru, ideal koşul (kamera gürültüsü yok).",
-         f"1 piksel ≈ {MM_PER_PX:.3f} mm (A4 baskı, 15 mm kenar boşluğu). BUBBLE_R = {C.BUBBLE_R} px (≈ {C.BUBBLE_R * MM_PER_PX:.1f} mm), "
-         f"şık aralığı {C.OPT_STEP} px (≈ {C.OPT_STEP * MM_PER_PX:.1f} mm), satır aralığı {C.ROW_STEP} px (≈ {C.ROW_STEP * MM_PER_PX:.1f} mm).",
-         f"Karar parametreleri: FILL_THRESHOLD={C.FILL_THRESHOLD}, FILL_REL={C.FILL_REL}, ölçüm diski yarıçapı {C.FILL_DISC_FRAC * C.BUBBLE_R:.1f} px.", "",
-         "| Yöntem | Tür | İlk bozulma | Baskın bozulma | Doğru ≤ %50 | İlk çoklu işaret | İlk yanlış şık | İlk sahte işaret |", "|---|---|---|---|---|---|---|---|"]
+    L = ["# Overflow experiment results", "",
+         "Method: blank template + synthetic mark -> the real reading pipeline (`grade.read_sheet`). Inner options B/C/D, 20 questions, ideal conditions (no camera noise).",
+         f"1 pixel ≈ {MM_PER_PX:.3f} mm (A4 print, 15 mm margins). BUBBLE_R = {C.BUBBLE_R} px (≈ {C.BUBBLE_R * MM_PER_PX:.1f} mm), "
+         f"option spacing {C.OPT_STEP} px (≈ {C.OPT_STEP * MM_PER_PX:.1f} mm), row spacing {C.ROW_STEP} px (≈ {C.ROW_STEP * MM_PER_PX:.1f} mm).",
+         f"Decision parameters: FILL_THRESHOLD={C.FILL_THRESHOLD}, FILL_REL={C.FILL_REL}, measuring-disc radius {C.FILL_DISC_FRAC * C.BUBBLE_R:.1f} px.", "",
+         "| Method | Type | First failure | Dominant failure | Correct ≤ 50% | First multiple mark | First wrong option | First spurious mark |", "|---|---|---|---|---|---|---|---|"]
     for t in th:
         L.append(f"| {t['method']} | {KINDS[t['kind']][0]} | {px(t['first_fail'])} | {t['first_fail_class'] or '—'} | {px(t['half'])} | {px(t['first_multiple'])} | {px(t['first_wrong'])} | {px(t['first_spurious'])} |")
-    L += ["", "Tanım: *ilk bozulma* = vakaların en az birinin doğru okunmadığı en küçük taşma; *baskın bozulma* = o adımda en sık görülen yanlış sonuç;",
-          "*sahte işaret* = işaret çizilmeyen bir sorunun boş olmayan okunması. Ayrıntılı oranlar: `overflow_results.csv`."]
+    L += ["", "Definitions: *first failure* = smallest overflow at which at least one case is not read correctly; *dominant failure* = the most frequent wrong outcome at that step;",
+          "*spurious mark* = a question that was not marked is read as non-blank. Detailed rates: `overflow_results.csv`.",
+          "Known limit: with the adaptive threshold (window 61 px) the inside of a very large blob counts as paper, so the question reads blank (≈ 6.6 mm overflow); Otsu does not have this problem."]
     open(path, "w", encoding="utf-8").write("\n".join(L) + "\n")
 
 
@@ -191,7 +192,7 @@ def main():
     write_md(rows, th, f"{OUT}/overflow_results.md")
     for t in th:
         print(t)
-    print(f"bitti: {time.time() - t0:.0f} sn")
+    print(f"done: {time.time() - t0:.0f} s")
 
 
 if __name__ == "__main__":

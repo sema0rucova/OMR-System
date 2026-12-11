@@ -59,7 +59,7 @@ def test_no_correction_when_reference_does_not_match():
     """Şablonla ilgisiz görüntüde (düz gri) yeterli baloncuk eşleşmez: düzeltme uygulanmaz, ham sonuç döner."""
     photo = np.full((800, 640), 120.0)
     flat, info = R.refine_registration(photo, CORN, BLANK)
-    assert not info["applied"] and "yeterli" in info["note"]
+    assert not info["applied"] and "not enough" in info["note"]
     assert np.allclose(flat, W.warp_perspective(photo, CORN))
 
 
@@ -67,7 +67,7 @@ def test_noise_image_rejected_by_confidence_gate():
     """Rastgele gürültüde en iyi eşleşme rastgele konumdadır; güven eşiği (NCC) düzeltmeyi engellemelidir."""
     photo = np.random.RandomState(0).rand(800, 640) * 255
     flat, info = R.refine_registration(photo, CORN, BLANK)
-    assert not info["applied"] and "yeterli" in info["note"], info
+    assert not info["applied"] and "not enough" in info["note"], info
 
 
 def test_target_is_returned_and_reusable():

@@ -109,7 +109,7 @@ def test_not_found_tiny_paper():
     try:
         PP.find_paper_corners(make_photo(t))
     except PP.PaperNotFound as e:
-        assert "küçük" in str(e) or "bulunamadı" in str(e)
+        assert "small" in str(e) or "not found" in str(e)
     else:
         raise AssertionError("küçük kâğıt için PaperNotFound beklenir")
 

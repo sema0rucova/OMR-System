@@ -176,7 +176,7 @@ def warp_perspective(gray, corners, out_w=None, out_h=None, target=None, interpo
         target = a4_paper_corners_in_sheet() * np.array([ow / C.WARP_W, oh / C.WARP_H])
     target = np.asarray(target, dtype=np.float64)
     if interpolation not in ("bilinear", "nearest"):
-        raise ValueError("interpolation: 'bilinear' veya 'nearest'")
+        raise ValueError("interpolation: 'bilinear' or 'nearest'")
     sampler = bilinear_sample if interpolation == "bilinear" else nearest_sample
 
     H = compute_homography(corners, target)
