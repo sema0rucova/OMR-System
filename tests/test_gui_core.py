@@ -54,3 +54,17 @@ def test_custom_key_changes_score():
     other = list("A" * 20)
     d = GC.analyze(PHOTO, other)
     assert d["ok"] and d["score"] != 17 and d["key"] == other
+
+
+def test_progress_callback_reports_all_stages_in_order():
+    seen = []
+    d = GC.analyze(PHOTO, None, seen.append)
+    assert d["ok"] and seen == GC.STAGE_KEYS
+
+
+def test_thumbnail_and_question_box_and_levels():
+    b64, (w, h) = GC.thumbnail_b64(PHOTO, 70, 92)
+    assert w <= 70 and h <= 92 and Image.open(io.BytesIO(base64.b64decode(b64))).size == (w, h)
+    x1, y1, x2, y2 = GC.question_box(0)
+    assert x1 < x2 and y1 < y2 and 0 <= x1 and x2 <= 850 and y2 <= 1100
+    assert GC.score_level(100) == "good" and GC.score_level(79) == "mid" and GC.score_level(49) == "bad"

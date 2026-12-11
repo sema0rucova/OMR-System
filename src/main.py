@@ -61,16 +61,22 @@ def choose_orientation(gray, corners, reference, accept_ncc=0.6, accept_valid=0.
     return c, r, ncc
 
 
-def process_gray(gray, key=None, corners=None, refine=True, method=None, reference=None, search_orientation=True):
+def process_gray(gray, key=None, corners=None, refine=True, method=None, reference=None, search_orientation=True, progress=None):
     """Gri fotoğraf -> sonuç sözlüğü. corners verilirse (4,2; TL,TR,BR,BL) köşe bulma atlanır.
 
     Sonuç: corners, rotation, flat, answers, statuses, matrix, binary, grade (dict), alignment (rapor), uncertain (soru no listesi),
     warnings (metin listesi), seconds (aşama süreleri).
+    progress: isteğe bağlı fonksiyon; her aşama başlarken progress("corners"|"orientation"|"warp"|"alignment"|"read") çağrılır (arayüz için).
     """
+    def tick(name):
+        if progress is not None:
+            progress(name)
+
     ref = load_reference() if reference is None else reference
     t = {}
     clock = time.time()
     warns = []
+    tick("corners")
     if corners is None:
         corners = PP.find_paper_corners(gray)
     else:
@@ -79,11 +85,13 @@ def process_gray(gray, key=None, corners=None, refine=True, method=None, referen
             raise ValueError("corners (4,2) olmalı: TL, TR, BR, BL")
     t["corners"] = time.time() - clock; clock = time.time()
     rot = 0
+    tick("orientation")
     if search_orientation:
         corners, rot, _ = choose_orientation(gray, corners, ref)
         if rot:
             warns.append(f"Kâğıt dönük çekilmiş; köşe sırası {rot} adım kaydırıldı.")
     t["orientation"] = time.time() - clock; clock = time.time()
+    tick("warp")
     if refine:
         flat, rinfo = R.refine_registration(gray, corners, ref)
         if not rinfo["applied"]:
@@ -91,10 +99,12 @@ def process_gray(gray, key=None, corners=None, refine=True, method=None, referen
     else:
         flat = W.warp_perspective(gray, corners)
     t["warp"] = time.time() - clock; clock = time.time()
+    tick("alignment")
     rep, _, _, _ = A.check_alignment(flat, ref)
     if not rep["aligned"]:
         warns.append(f"Düzleştirilmiş sayfa şablonla tam hizalanamadı (ort. kayma {rep['mean_px']:.1f} px); sonuçları kontrol edin.")
     t["alignment"] = time.time() - clock; clock = time.time()
+    tick("read")
     answers, statuses, matrix, binary = G.read_sheet(flat, method=method)
     res = G.grade(answers, statuses, key)
     top = matrix.max(axis=1)

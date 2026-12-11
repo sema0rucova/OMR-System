@@ -1,211 +1,699 @@
-"""Basit arayüz (tkinter): fotoğraf seç -> kâğıt, düzeltilmiş sayfa ve puan yan yana görünür.
+"""Pencere arayüzü (tkinter): fotoğraf seç -> kâğıt, düzeltilmiş sayfa ve puan yan yana görünür.
 
-Çalıştırma (proje klasöründen):   python -m src.gui          (Windows'ta:  py -m src.gui)
-                                  python -m src.gui foto.jpg  (doğrudan bir fotoğrafla başlar)
+Çalıştırma (proje klasöründen):   python -m src.gui              (Windows'ta:  py -m src.gui)
+                                  python -m src.gui foto.jpg      (doğrudan bir fotoğrafla başlar)
+                                  python -m src.gui --kis         (kış temasıyla başlar)
 
 tkinter, Python ile birlikte gelir; ek paket gerekmez. Okuma işi ayrı bir iş parçacığında yapılır, pencere donmaz.
-Asıl hesaplama `src/main.py` hattıdır; burada yalnızca gösterim vardır (mantık: `src/gui_core.py`).
+Asıl hesaplama `src/main.py` hattıdır; burada yalnızca gösterim vardır (mantık ve testler: `src/gui_core.py`).
+
+İki tema (düğmeyle ya da T tuşuyla değişir; ikisi de açık renklidir, projeksiyonda/ekran paylaşımında rahat okunur):
+  - Renkli: pastel ışık lekeleri ve yükselen renkli baloncuklar.
+  - Kış:    açık mavi gökyüzü ve yağan kar.
+Ortak özellikler: okuma sırasında fotoğraf üstünde tarama çizgisi, aşama göstergesi, animasyonlu puan halkası, 20 soru
+kutucuğu (tıklayınca sayfada o satır işaretlenir), örnek fotoğraf şeridi, cevap anahtarı düzenleme, sonuçları kaydetme.
+Punto: A− / A+ düğmeleri ya da Ctrl + / Ctrl − / Ctrl 0.
 """
+import math
 import os
 import queue
+import random
 import subprocess
 import sys
 import threading
 import time
 import tkinter as tk
 from tkinter import filedialog, ttk
+from tkinter import font as tkfont
 
 from . import gui_core as GC
+from .gui_theme import PALETTES, THEME_ORDER, mix
 
-# ---- renkler / yazı tipleri
-NAVY, TEAL, BG, WHITE = "#12355B", "#0F766E", "#F4F6FA", "#FFFFFF"
-GREEN, RED, ORANGE, GREY, INK = "#15803D", "#B91C1C", "#C2410C", "#6B7280", "#1F2633"
-ROW_BG = {"correct": "#E6F6EC", "wrong": "#FDE8E8", "blank": "#F1F3F5", "invalid": "#FFF1E0"}
-FONT = "Segoe UI"
+TILE_SYM = {"correct": "✓", "wrong": "✗", "blank": "·", "invalid": "?"}
+
+
+def use_theme(name):
+    """Seçilen temanın renklerini modül düzeyindeki adlara (BG0, CARD, TEXT, ...) yazar; çizim kodu bunları çağrı anında okur."""
+    g = globals()
+    g.update(PALETTES[name])
+    g["LEVEL_COLOR"] = {"good": g["GOOD"], "mid": g["WARN"], "bad": g["BAD"]}
+
+
+use_theme("renkli")
+
+# ------------------------------------------------------------------ yazı tipleri (canlı ölçeklenir)
+# ad: (taban punto, kalın mı, tür)  tür: "ui" ya da "mono"
+FONT_SPEC = {"tiny": (9, False, "ui"), "small": (10, False, "ui"), "body": (12, False, "ui"), "bold": (12, True, "ui"),
+             "title": (13, True, "ui"), "tile": (12, True, "ui"), "chip": (24, True, "ui"), "gauge_big": (38, True, "ui"),
+             "gauge_small": (11, False, "ui"), "head": (21, True, "ui"), "head_sub": (11, False, "ui"), "btn": (12, True, "ui"),
+             "btn_small": (11, True, "ui"), "key": (14, True, "mono"), "step_num": (11, True, "ui"), "step_lab": (10, False, "ui"),
+             "icon": (42, False, "ui"), "hero": (17, True, "ui")}
+FN = {}                                   # ad -> tkinter.font.Font
+UI_PREF = ("Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", "SF Pro Display", "Helvetica Neue", "Inter", "Roboto", "DejaVu Sans")
+MONO_PREF = ("Cascadia Mono", "Consolas", "SF Mono", "Menlo", "DejaVu Sans Mono", "Courier New")
+
+
+def make_fonts(root, delta=0):
+    have = set(tkfont.families(root))
+    ui = next((f for f in UI_PREF if f in have), tkfont.nametofont("TkDefaultFont", root=root).actual("family"))
+    mono = next((f for f in MONO_PREF if f in have), tkfont.nametofont("TkFixedFont", root=root).actual("family"))
+    for name, (size, bold, kind) in FONT_SPEC.items():
+        FN[name] = tkfont.Font(root=root, family=ui if kind == "ui" else mono, size=size + delta, weight="bold" if bold else "normal")
+
+
+def round_rect(cv, x1, y1, x2, y2, r, **kw):
+    pts = [x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r, x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2, x1, y2, x1, y2 - r, x1, y1 + r, x1, y1]
+    return cv.create_polygon(pts, smooth=True, **kw)
+
+
+class RoundButton(tk.Canvas):
+    """Yuvarlak köşeli, üzerine gelince parlayan düğme. style: primary | secondary | violet."""
+
+    def __init__(self, parent, text, command, style="primary", width=190, height=42, font="btn"):
+        super().__init__(parent, width=width, height=height, bg=CARD, highlightthickness=0, bd=0)
+        self.text, self.command, self.style = text, command, style
+        self.w, self.h, self.font, self.base_w = width, height, font, width
+        self.enabled, self.over = True, False
+        self.configure(cursor="hand2")
+        self.bind("<Enter>", lambda e: self._set_over(True))
+        self.bind("<Leave>", lambda e: self._set_over(False))
+        self.bind("<ButtonRelease-1>", self._click)
+        self._draw()
+
+    def _colors(self):
+        if self.style == "secondary":
+            return BTN2, BTN2_HOVER, BTN2_FG
+        if self.style == "violet":
+            return VIOLET, VIOLET_HOVER, "#FFFFFF"
+        return PRIMARY, PRIMARY_HOVER, ON_PRIMARY
+
+    def _set_over(self, v):
+        self.over = v
+        self._draw()
+
+    def _click(self, e):
+        if self.enabled and 0 <= e.x <= self.w and 0 <= e.y <= self.h:
+            self.command()
+
+    def set_enabled(self, enabled):
+        self.enabled = enabled
+        self.configure(cursor="hand2" if enabled else "arrow")
+        self._draw()
+
+    def set_text(self, text):
+        self.text = text
+        self._draw()
+
+    def _draw(self):
+        self.delete("all")
+        self.w = max(self.base_w, FN[self.font].measure(self.text) + 40)          # büyük punto/uzun yazıda düğme genişler
+        self.configure(width=self.w, bg=CARD)
+        base, hover, fg = self._colors()
+        if not self.enabled:
+            fill, fg, glow = DIS_BG, DIS_FG, None
+        else:
+            fill = hover if self.over else base
+            glow = mix(CARD, fill, 0.30) if self.over else None
+        if glow:
+            round_rect(self, 0, 0, self.w, self.h, self.h // 2, fill=glow, outline="")
+        round_rect(self, 3, 3, self.w - 3, self.h - 3, (self.h - 6) // 2, fill=fill, outline="")
+        self.create_text(self.w // 2, self.h // 2, text=self.text, fill=fg, font=FN[self.font])
+
+
+class Gauge(tk.Canvas):
+    """Puan halkası: animasyonla dolar, ortada puan yazar."""
+    SIZE, THICK = 150, 13
+
+    def __init__(self, parent):
+        super().__init__(parent, width=self.SIZE, height=self.SIZE, bg=CARD, highlightthickness=0, bd=0)
+        self.job = None
+        self.reset()
+
+    def stop(self):
+        if self.job:
+            self.after_cancel(self.job)
+            self.job = None
+
+    def _ring(self, frac, color, big, small, big_color=None):
+        self.delete("all")
+        p = self.THICK // 2 + 8
+        box = (p, p, self.SIZE - p, self.SIZE - p)
+        self.create_oval(*box, outline=TRACK, width=self.THICK)
+        if frac > 0.002:
+            ext = -min(359.5, 360.0 * frac)
+            self.create_arc(*box, start=90, extent=ext, style="arc", outline=mix(CARD, color, 0.25), width=self.THICK + 10)    # parıltı
+            self.create_arc(*box, start=90, extent=ext, style="arc", outline=color, width=self.THICK)
+        self.create_text(self.SIZE // 2, self.SIZE // 2 - 8, text=big, fill=big_color or TEXT, font=FN["gauge_big"])
+        self.create_text(self.SIZE // 2, self.SIZE // 2 + 26, text=small, fill=MUTED, font=FN["gauge_small"])
+
+    def reset(self, text="–", small="puan"):
+        self.stop()
+        self._ring(0, ACCENT, text, small, DIM)
+
+    def error(self):
+        self.stop()
+        self._ring(1.0, mix(CARD, BAD, 0.45), "!", "okunamadı", BAD)
+
+    def show(self, score, max_score, percent):
+        self.stop()
+        color = LEVEL_COLOR[GC.score_level(percent)]
+        frames = 34
+
+        def step(i):
+            t = i / frames
+            e = 1 - (1 - t) ** 3                                         # yavaşlayarak biter
+            self._ring(percent / 100.0 * e, color, str(round(score * e)), f"/ {max_score}  ·  %{percent * e:.0f}", TEXT)
+            if i < frames:
+                self.job = self.after(18, lambda: step(i + 1))
+            else:
+                self.job = None
+        step(0)
+
+
+class StatusText:
+    """Durum çubuğu: canvas üzerindeki bir yazı öğesi (Label gibi .configure(text=...) kabul eder)."""
+
+    def __init__(self, cv, item):
+        self.cv, self.item = cv, item
+
+    def configure(self, **kw):
+        if "text" in kw:
+            self.cv.itemconfigure(self.item, text=kw["text"])
 
 
 class App:
-    def __init__(self, root, first_photo=None):
+    MARGIN, GAP, HEAD_H, TOOL_H, GAL_H = 18, 14, 82, 66, 158
+
+    def __init__(self, root, first_photo=None, theme="renkli"):
         self.root = root
+        self.theme = theme
+        use_theme(theme)
+        self.delta = 0                   # punto kaydırması
         self.data = None                 # son başarılı analiz
+        self.fail_data = None            # son başarısız analiz
         self.current_path = None
         self.q = queue.Queue()
         self.busy = False
+        self.failed = False
+        self.run_id = 0
         self.t_start = 0.0
         self.saved_dir = None
-        self.photo_refs = {}             # PhotoImage'lar silinmesin diye
+        self.refs = {}                   # PhotoImage'lar silinmesin diye
+        self.stage_idx = -1              # -1 boşta, 0..4 etkin aşama, 5 hepsi bitti
+        self.stage_text = ""
+        self.pulse = False
+        self.hl_q = None                 # vurgulanan soru (0-tabanlı)
+        self.sheet_geom = None           # (ox, oy, ölçek)
+        self.scan_box = None             # tarama çizgisinin dolaştığı kutu
+        self.tile_lbls = []
+        self.thumb_items = []
+        self.thumb_cache = []
+        self.selected_thumb = None
         self._resize_job = None
+        self._status_default = "Hazır."
+        self.samples = GC.sample_photos()
+        self.thumbs_open = True
+        self.t0 = time.time()
+        self._sky_shape = None
 
         root.title("OMR – Otomatik Cevap Kâğıdı Okuyucu")
-        w = min(1200, int(root.winfo_screenwidth() * 0.94))
-        h = min(760, int(root.winfo_screenheight() * 0.90))
-        root.geometry(f"{w}x{h}+{max((root.winfo_screenwidth() - w) // 2, 0)}+{max((root.winfo_screenheight() - h) // 3, 0)}")
-        root.minsize(900, 600)
-        root.configure(bg=BG)
+        sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
+        w, h = min(1320, int(sw * 0.95)), min(860, int(sh * 0.92))
+        root.geometry(f"{w}x{h}+{max((sw - w) // 2, 0)}+{max((sh - h) // 4, 0)}")
+        root.minsize(1040, 660)
+        root.configure(bg=BG0)
+        make_fonts(root)
         self._style()
         self._build()
+        if sh < 960:                                       # küçük ekranda örnek şeridi kapalı başlar
+            self.toggle_thumbs()
+        for seq, d in (("<Control-plus>", 1), ("<Control-equal>", 1), ("<Control-minus>", -1)):
+            root.bind(seq, lambda e, d=d: self.bump_font(d))
+        root.bind("<Control-0>", lambda e: self.bump_font(-self.delta))
         root.bind("<Control-o>", lambda e: self.choose_file())
+        root.bind("<t>", lambda e: self.toggle_theme() if e.widget is not self.key_entry else None)
         root.after(100, self._poll)
-        self._show_empty()
+        root.after(40, self._tick)
+        self._draw_empty()
+        threading.Thread(target=self._load_thumbs, daemon=True).start()
         if first_photo:
-            root.after(300, lambda: self.run(first_photo))
+            root.after(500, lambda: self.run(first_photo))
 
-    # ------------------------------------------------------------------ görünüm
+    # ------------------------------------------------------------------ kurulum
     def _style(self):
         st = ttk.Style(self.root)
         try:
             st.theme_use("clam")
         except tk.TclError:
             pass
-        st.configure("Accent.TButton", font=(FONT, 12, "bold"), foreground=WHITE, background=TEAL, padding=(18, 9), borderwidth=0)
-        st.map("Accent.TButton", background=[("active", "#0B5D56"), ("disabled", "#9CA3AF")])
-        st.configure("Plain.TButton", font=(FONT, 10), padding=(12, 7))
-        st.configure("TCombobox", padding=4)
-        st.configure("Treeview", font=(FONT, 10), rowheight=24, borderwidth=0)
-        st.configure("Treeview.Heading", font=(FONT, 10, "bold"))
-        st.configure("Teal.Horizontal.TProgressbar", troughcolor="#DDE3EA", background=TEAL, borderwidth=0)
+        st.configure("Horizontal.TScrollbar", troughcolor=CARD, background=LINE, bordercolor=CARD, lightcolor=LINE,
+                     darkcolor=LINE, arrowcolor=MUTED, borderwidth=0, arrowsize=12)
+
+    def _frame(self, **kw):
+        """Kart çerçevesi (ince kenarlıklı)."""
+        return tk.Frame(self.bg, bg=CARD, highlightthickness=1, highlightbackground=LINE, **kw)
 
     def _build(self):
-        r = self.root
-        # --- başlık
-        head = tk.Frame(r, bg=NAVY)
-        head.pack(fill="x")
-        tk.Label(head, text="OMR – Otomatik Cevap Kâğıdı Okuyucu", bg=NAVY, fg=WHITE, font=(FONT, 17, "bold")).pack(anchor="w", padx=20, pady=(12, 0))
-        tk.Label(head, text="Fotoğraf seçin: program kâğıdı bulur, düzeltir, işaretleri okur ve puanlar.", bg=NAVY, fg="#C9D6E8",
-                 font=(FONT, 10)).pack(anchor="w", padx=20, pady=(0, 12))
+        # tüm pencere: hareketli arka plan + başlık + durum yazıları; kartlar bunun üstüne "pencere" olarak gömülür
+        self.tile_lbls, self.thumb_items, self.banner_shown = [], [], False
+        self.bg = tk.Canvas(self.root, bg=BG0, highlightthickness=0, bd=0)
+        self.bg.pack(fill="both", expand=True)
+        self._init_background()
+        self.status = StatusText(self.bg, self.bg.create_text(self.MARGIN, 10, anchor="w", text=self._status_default, fill=STATUS, font=FN["small"]))
+        self.credit = self.bg.create_text(10, 10, anchor="e", text="CENG471 · Roujina Ghasemi & Sama Orujova", fill=CREDIT, font=FN["tiny"])
 
-        # --- kontrol çubuğu
-        bar = tk.Frame(r, bg=WHITE, highlightbackground="#DDE3EA", highlightthickness=1)
-        bar.pack(fill="x", padx=14, pady=(12, 6))
-        self.btn_open = ttk.Button(bar, text="📷  Fotoğraf Seç…", style="Accent.TButton", command=self.choose_file)
-        self.btn_open.grid(row=0, column=0, rowspan=2, padx=(14, 12), pady=12)
+        # --- araç çubuğu
+        self.tool = self._frame()
+        self.btn_open = RoundButton(self.tool, "📷  Fotoğraf Seç…", self.choose_file, width=200, height=44)
+        self.btn_open.pack(side="left", padx=(14, 8), pady=10)
+        self.btn_again = RoundButton(self.tool, "↻  Yeniden değerlendir", self.rerun, style="secondary", width=200, height=44)
+        self.btn_again.pack(side="left", padx=4, pady=10)
+        self.btn_again.set_enabled(bool(self.current_path) and not self.busy)
+        self.btn_thumbs = RoundButton(self.tool, "Örnekler ▾" if self.thumbs_open else "Örnekler ▸", self.toggle_thumbs, style="secondary", width=120, height=44)
+        self.btn_thumbs.pack(side="left", padx=4, pady=10)
+        self.btn_fm = RoundButton(self.tool, "A−", lambda: self.bump_font(-1), style="secondary", width=46, height=44, font="btn_small")
+        self.btn_fm.pack(side="left", padx=(14, 2), pady=10)
+        self.btn_fp = RoundButton(self.tool, "A+", lambda: self.bump_font(1), style="secondary", width=46, height=44, font="btn_small")
+        self.btn_fp.pack(side="left", padx=2, pady=10)
+        self.btn_theme = RoundButton(self.tool, f"Tema: {ICON} {NAME}", self.toggle_theme, style="violet", width=150, height=44, font="btn_small")
+        self.btn_theme.pack(side="left", padx=(14, 4), pady=10)
 
-        tk.Label(bar, text="Örnek fotoğraf:", bg=WHITE, fg=INK, font=(FONT, 10)).grid(row=0, column=1, sticky="w", pady=(10, 0))
-        self.samples = GC.sample_photos()
-        self.combo = ttk.Combobox(bar, state="readonly", width=34, values=[n for n, _ in self.samples])
-        self.combo.grid(row=1, column=1, sticky="w", pady=(0, 10))
-        self.combo.bind("<<ComboboxSelected>>", self._sample_chosen)
-
-        tk.Label(bar, text="Cevap anahtarı (20 harf):", bg=WHITE, fg=INK, font=(FONT, 10)).grid(row=0, column=2, sticky="w", padx=(24, 0), pady=(10, 0))
+        keyf = tk.Frame(self.tool, bg=CARD)
+        keyf.pack(side="right", padx=16)
+        self.key_msg = tk.Label(keyf, text="", bg=CARD, fg=BAD, font=FN["tiny"], anchor="e")
+        self.key_msg.pack(side="bottom", anchor="e")
+        tk.Label(keyf, text="Cevap anahtarı", bg=CARD, fg=MUTED, font=FN["small"]).pack(side="left", padx=(0, 8))
         self.key_var = tk.StringVar(value=GC.DEFAULT_KEY)
-        self.key_entry = tk.Entry(bar, textvariable=self.key_var, width=26, font=("Consolas", 12), relief="solid", bd=1)
-        self.key_entry.grid(row=1, column=2, sticky="w", padx=(24, 0), pady=(0, 10))
+        self.key_entry = tk.Entry(keyf, textvariable=self.key_var, width=22, font=FN["key"], relief="flat", bd=0, fg=INPUT_FG, bg=INPUT_BG,
+                                  insertbackground=INPUT_FG, highlightthickness=1, highlightbackground=LINE, highlightcolor=PRIMARY, justify="center")
+        self.key_entry.pack(side="left", ipady=6)
         self.key_entry.bind("<Return>", lambda e: self.rerun())
-        self.btn_again = ttk.Button(bar, text="Yeniden değerlendir", style="Plain.TButton", command=self.rerun, state="disabled")
-        self.btn_again.grid(row=1, column=3, padx=(10, 0), pady=(0, 10))
-        self.key_msg = tk.Label(bar, text="", bg=WHITE, fg=RED, font=(FONT, 9))
-        self.key_msg.grid(row=0, column=3, sticky="w", padx=(10, 0), pady=(10, 0))
 
-        # --- ana alan: 3 sütun
-        main = tk.Frame(r, bg=BG)
-        main.pack(fill="both", expand=True, padx=14, pady=6)
-        main.columnconfigure(0, weight=3, uniform="c")
-        main.columnconfigure(1, weight=3, uniform="c")
-        main.columnconfigure(2, weight=3, uniform="c")
-        main.rowconfigure(0, weight=1)
+        # --- üç kart
+        self.card_photo, self.cv_photo = self._image_card("1 · Fotoğraf ve bulunan kâğıt köşeleri")
+        self.card_sheet, self.cv_sheet = self._image_card("2 · Düzeltilmiş sayfa  (yeşil doğru · kırmızı yanlış · turuncu çoklu)")
+        self.card_res = self._result_card()
+        self.cv_photo.bind("<Button-1>", self._empty_click)
 
-        self.cv_photo = self._image_panel(main, 0, "1 · Fotoğraf ve bulunan kâğıt köşeleri")
-        self.cv_sheet = self._image_panel(main, 1, "2 · Düzeltilmiş sayfa (yeşil doğru · kırmızı yanlış · turuncu çoklu)")
-        self._result_panel(main, 2)
+        # --- örnek şeridi
+        self.gal_frame = self._frame()
+        tk.Label(self.gal_frame, text="Örnek fotoğraflar — birine tıklayın    (⚠ = bilerek bozulmuş demo fotoğrafı)", bg=CARD, fg=MUTED, font=FN["small"],
+                 anchor="w").pack(fill="x", padx=12, pady=(8, 2))
+        self.gal = tk.Canvas(self.gal_frame, height=124, bg=CARD, highlightthickness=0, bd=0)
+        self.gal.pack(fill="x", padx=6)
+        gsb = ttk.Scrollbar(self.gal_frame, orient="horizontal", command=self.gal.xview)
+        gsb.pack(fill="x", padx=8, pady=(2, 6))
+        self.gal.configure(xscrollcommand=gsb.set)
+        self.gal.bind("<MouseWheel>", lambda e: self.gal.xview_scroll(-1 if e.delta > 0 else 1, "units"))
+        self.gal.bind("<Button-4>", lambda e: self.gal.xview_scroll(-1, "units"))
+        self.gal.bind("<Button-5>", lambda e: self.gal.xview_scroll(1, "units"))
+        self.gal.create_text(14, 60, anchor="w", text="Küçük resimler yükleniyor…", fill=DIM, font=FN["small"], tags="loading")
 
-        # --- durum çubuğu
-        foot = tk.Frame(r, bg=BG)
-        foot.pack(fill="x", padx=14, pady=(0, 10))
-        self.status = tk.Label(foot, text="Hazır.", bg=BG, fg=GREY, font=(FONT, 10), anchor="w")
-        self.status.pack(side="left")
-        self.progress = ttk.Progressbar(foot, mode="indeterminate", length=220, style="Teal.Horizontal.TProgressbar")
+        m = self.MARGIN
+        self.win = {}
+        for name, widget in (("tool", self.tool), ("photo", self.card_photo), ("sheet", self.card_sheet), ("res", self.card_res), ("gal", self.gal_frame)):
+            self.win[name] = self.bg.create_window(m, m, anchor="nw", window=widget)
+        self.bg.bind("<Configure>", lambda e: self._on_resize())
 
-    def _image_panel(self, parent, col, title):
-        box = tk.Frame(parent, bg=WHITE, highlightbackground="#DDE3EA", highlightthickness=1)
-        box.grid(row=0, column=col, sticky="nsew", padx=5)
-        tk.Label(box, text=title, bg=WHITE, fg=NAVY, font=(FONT, 10, "bold"), anchor="w", wraplength=330, justify="left").pack(fill="x", padx=10, pady=(8, 4))
-        cv = tk.Canvas(box, bg=WHITE, highlightthickness=0)
-        cv.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+    def _image_card(self, title):
+        card = self._frame()
+        tk.Label(card, text=title, bg=CARD, fg=TEXT, font=FN["title"], anchor="w", justify="left", wraplength=360).pack(fill="x", padx=14, pady=(12, 4))
+        cv = tk.Canvas(card, bg=CARD, highlightthickness=0, bd=0)
+        cv.pack(fill="both", expand=True, padx=10, pady=(0, 10))
         cv.bind("<Configure>", lambda e: self._schedule_redraw())
-        return cv
+        return card, cv
 
-    def _result_panel(self, parent, col):
-        box = tk.Frame(parent, bg=WHITE, highlightbackground="#DDE3EA", highlightthickness=1)
-        box.grid(row=0, column=col, sticky="nsew", padx=5)
-        tk.Label(box, text="3 · Sonuç", bg=WHITE, fg=NAVY, font=(FONT, 10, "bold"), anchor="w").pack(fill="x", padx=10, pady=(8, 0))
+    def _result_card(self):
+        box = self._frame()
+        tk.Label(box, text="3 · Sonuç", bg=CARD, fg=TEXT, font=FN["title"], anchor="w").pack(fill="x", padx=14, pady=(12, 0))
+        # düğmeler önce (altta) paketlenir: yer dar olsa da kesilmez
+        btns = tk.Frame(box, bg=CARD)
+        btns.pack(side="bottom", fill="x", padx=12, pady=(2, 12))
+        self.btn_save = RoundButton(btns, "💾  Sonuçları kaydet", self.save, style="violet", width=210, height=40, font="btn_small")
+        self.btn_save.pack(side="left")
+        self.btn_save.set_enabled(False)
+        self.btn_folder = RoundButton(btns, "Klasörü aç", self.open_folder, style="secondary", width=120, height=40, font="btn_small")
+        self.btn_folder.pack(side="left", padx=8)
+        self.btn_folder.set_enabled(False)
 
-        self.score_lbl = tk.Label(box, text="–", bg=WHITE, fg=TEAL, font=(FONT, 40, "bold"))
-        self.score_lbl.pack(pady=(0, 0))
-        self.pct_lbl = tk.Label(box, text="Henüz fotoğraf seçilmedi", bg=WHITE, fg=GREY, font=(FONT, 11))
-        self.pct_lbl.pack()
-
-        chips = tk.Frame(box, bg=WHITE)
-        chips.pack(pady=8)
+        self.top_frame = tk.Frame(box, bg=CARD)
+        self.top_frame.pack(side="top", fill="x", padx=10, pady=(2, 4))
+        self.gauge = Gauge(self.top_frame)
+        self.gauge.pack(side="left", padx=(2, 8))
+        chips = tk.Frame(self.top_frame, bg=CARD)
+        chips.pack(side="left", expand=True, fill="x")
         self.chip = {}
-        for i, (k, label, col_) in enumerate((("correct", "Doğru", GREEN), ("wrong", "Yanlış", RED), ("blank", "Boş", GREY), ("invalid", "Çoklu", ORANGE))):
-            f = tk.Frame(chips, bg=WHITE)
-            f.grid(row=0, column=i, padx=8)
-            v = tk.Label(f, text="–", bg=WHITE, fg=col_, font=(FONT, 18, "bold"))
-            v.pack()
-            tk.Label(f, text=label, bg=WHITE, fg=col_, font=(FONT, 9)).pack()
+        for i, (k, label, col_) in enumerate((("correct", "Doğru", GOOD), ("wrong", "Yanlış", BAD), ("blank", "Boş", MUTED), ("invalid", "Çoklu işaret", ORANGE))):
+            f = tk.Frame(chips, bg=CARD)
+            f.grid(row=i // 2, column=i % 2, sticky="w", padx=8, pady=4)
+            v = tk.Label(f, text="–", bg=CARD, fg=col_, font=FN["chip"])
+            v.pack(anchor="w")
+            tk.Label(f, text=label, bg=CARD, fg=col_, font=FN["small"]).pack(anchor="w")
             self.chip[k] = v
 
-        self.msg = tk.Label(box, text="", bg=WHITE, fg=INK, font=(FONT, 10), justify="left", anchor="w", wraplength=330)
-        self.msg.pack(fill="x", padx=12)
+        bw = BANNER_WARN
+        self.banner = tk.Frame(box, bg=bw[0])
+        self.banner_title = tk.Label(self.banner, text="", bg=bw[0], fg=bw[1], font=FN["bold"], anchor="w", justify="left", wraplength=340)
+        self.banner_title.pack(fill="x", padx=10, pady=(8, 0))
+        self.banner_text = tk.Label(self.banner, text="", bg=bw[0], fg=bw[1], font=FN["small"], anchor="w", justify="left", wraplength=340)
+        self.banner_text.pack(fill="x", padx=10, pady=(0, 8))
 
-        btns = tk.Frame(box, bg=WHITE)
-        btns.pack(side="bottom", fill="x", padx=10, pady=(2, 10))          # önce paketlenir: yer dar olsa da düğmeler kesilmez
-        self.btn_save = ttk.Button(btns, text="💾 Sonuçları kaydet", style="Plain.TButton", command=self.save, state="disabled")
-        self.btn_save.pack(side="left")
-        self.btn_folder = ttk.Button(btns, text="Klasörü aç", style="Plain.TButton", command=self.open_folder, state="disabled")
-        self.btn_folder.pack(side="left", padx=6)
+        grid = tk.Frame(box, bg=CARD)
+        grid.pack(side="top", fill="both", expand=True, padx=10, pady=(2, 4))
+        for c in range(5):
+            grid.columnconfigure(c, weight=1, uniform="t")
+        for r_ in range(4):
+            grid.rowconfigure(r_, weight=1, uniform="r")
+        for q in range(20):
+            lb = tk.Label(grid, text=f"{q + 1}\n–", font=FN["tile"], bg=TILE["empty"][0], fg=TILE["empty"][1], width=5, height=2,
+                          highlightthickness=2, highlightbackground=CARD, cursor="hand2")
+            lb.grid(row=q // 5, column=q % 5, padx=2, pady=2, sticky="nsew")
+            lb.bind("<Button-1>", lambda e, q=q: self._tile_click(q))
+            lb.bind("<Enter>", lambda e, q=q: self._tile_hover(q, True))
+            lb.bind("<Leave>", lambda e, q=q: self._tile_hover(q, False))
+            self.tile_lbls.append(lb)
+        return box
 
-        tf = tk.Frame(box, bg=WHITE)
-        tf.pack(fill="both", expand=True, padx=10, pady=(6, 4))
-        cols = ("no", "read", "key", "res")
-        self.tree = ttk.Treeview(tf, columns=cols, show="headings", height=6, selectmode="none")
-        for c, t, w, a in (("no", "Soru", 48, "center"), ("read", "Okunan", 70, "center"), ("key", "Anahtar", 70, "center"), ("res", "Durum", 120, "w")):
-            self.tree.heading(c, text=t)
-            self.tree.column(c, width=w, anchor=a, stretch=(c == "res"))
-        sb = ttk.Scrollbar(tf, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=sb.set)
-        self.tree.pack(side="left", fill="both", expand=True)
-        sb.pack(side="right", fill="y")
-        for tag, bg in ROW_BG.items():
-            self.tree.tag_configure(tag, background=bg)
+    # ------------------------------------------------------------------ tema
+    def toggle_theme(self):
+        if self.busy:
+            return
+        nxt = THEME_ORDER[(THEME_ORDER.index(self.theme) + 1) % len(THEME_ORDER)]
+        self.set_theme(nxt)
 
-    # ------------------------------------------------------------------ durumlar
-    def _show_empty(self):
-        self._draw_empty()
+    def set_theme(self, name):
+        """Pencereyi seçilen temayla yeniden kurar; durum (sonuç, anahtar, seçili fotoğraf) korunur."""
+        key = self.key_var.get()
+        self.gauge.stop()
+        if self._resize_job:
+            self.root.after_cancel(self._resize_job)
+            self._resize_job = None
+        self.bg.destroy()
+        self.theme = name
+        use_theme(name)
+        self._sky_shape = None
+        self.root.configure(bg=BG0)
+        self._style()
+        self._build()
+        self.key_var.set(key)
+        self.status.configure(text=self._status_default)
+        if self.thumb_cache:
+            self._fill_thumbs(self.thumb_cache)
+        self.relayout()
+        if self.data:
+            self._show_result(self.data, animate=False)
+        elif self.failed and self.fail_data:
+            self._show_error(self.fail_data)
+        else:
+            self._draw_empty()
+        self._set_stage(self.stage_idx)
+
+    # ------------------------------------------------------------------ yerleşim
+    def _place(self, name, x, y, w, h):
+        self.bg.coords(self.win[name], x, y)
+        self.bg.itemconfigure(self.win[name], width=max(int(w), 10), height=max(int(h), 10))
+
+    def _on_resize(self):
+        self.relayout()
+        self._draw_sky()
+        self._draw_header()
+
+    def relayout(self):
+        W, H = max(self.bg.winfo_width(), 400), max(self.bg.winfo_height(), 300)
+        m, gap = self.MARGIN, self.GAP
+        self._place("tool", m, self.HEAD_H, W - 2 * m, self.TOOL_H)
+        foot_y = H - 16
+        bottom = H - 32
+        if self.thumbs_open:
+            self._place("gal", m, bottom - self.GAL_H, W - 2 * m, self.GAL_H)
+            self.bg.itemconfigure(self.win["gal"], state="normal")
+            main_bottom = bottom - self.GAL_H - 12
+        else:
+            self.bg.itemconfigure(self.win["gal"], state="hidden")
+            main_bottom = bottom
+        top = self.HEAD_H + self.TOOL_H + 12
+        ch = max(main_bottom - top, 240)
+        cw = (W - 2 * m - 2 * gap) / 3
+        for i, name in enumerate(("photo", "sheet", "res")):
+            self._place(name, m + i * (cw + gap), top, cw, ch)
+        self.bg.coords(self.status.item, m, foot_y)
+        self.bg.coords(self.credit, W - m, foot_y)
+
+    # ------------------------------------------------------------------ hareketli arka plan
+    def _init_background(self):
+        cv = self.bg
+        self.blobs = []
+        for color, ph in BLOBS:
+            tag = f"blob{len(self.blobs)}"
+            for k in range(12):
+                f = k / 11
+                cv.create_oval(-1, -1, 1, 1, fill=mix(BG0, color, 0.05 + BLOB_STRENGTH * f * f), outline="", tags=(tag, "blobs"))
+            self.blobs.append(dict(tag=tag, ph=ph, x=0.0, y=0.0))
+        self._blob_shape = 0
+        self.parts = []
+        rnd = random.Random(7)
+        snow = KIND == "snow"
+        for i in range(150 if snow else 26):
+            if snow:
+                sz = rnd.choice((2, 2, 3, 3, 3, 4, 5, 6, 7))
+                v, d = 0.0025 + sz * 0.0006, 1                          # kar aşağı yağar
+                col = rnd.choice(PARTICLES)
+            else:
+                sz = rnd.choice((10, 14, 18, 24, 30))
+                v, d = 0.0007 + 0.0011 * rnd.random(), -1               # baloncuklar yukarı yükselir
+                col = mix(BG0, rnd.choice(PARTICLES), 0.55)
+            it = cv.create_oval(0, 0, sz, sz, fill=col, outline="", tags="parts")
+            self.parts.append(dict(it=it, x=rnd.random(), y=rnd.random(), v=v, d=d, sz=sz, ph=rnd.random() * 6.28, sw=0.4 + rnd.random() * 1.2))
+        self._draw_sky()
+        self._draw_header()
+
+    def _draw_sky(self):
+        """Kış teması: gökyüzü gradyanı ve alttaki karlı tepeler (pencere boyutuna göre)."""
+        cv = self.bg
+        if not SKY:
+            return
+        W, H = max(cv.winfo_width(), 400), max(cv.winfo_height(), 300)
+        if self._sky_shape == (W, H):
+            return
+        self._sky_shape = (W, H)
+        cv.delete("sky")
+        n = 60
+        for i in range(n):
+            cv.create_rectangle(0, H * i / n, W, H * (i + 1) / n + 1, fill=mix(SKY[0], SKY[1], i / (n - 1)), outline="", tags="sky")
+        for base, col, amp in ((H - 46, "#EAF4FD", 22), (H - 30, "#FFFFFF", 16)):
+            pts = [0, H]
+            for x in range(0, W + 41, 40):
+                pts += [x, base + amp * math.sin(x / 150.0 + base) + amp * 0.5 * math.sin(x / 61.0)]
+            pts += [W, H]
+            cv.create_polygon(pts, smooth=True, fill=col, outline="", tags="sky")
+        self._lower_background()
+
+    def _lower_background(self):
+        self.bg.tag_lower("parts")
+        self.bg.tag_lower("blobs")
+        self.bg.tag_lower("sky")
+
+    def _draw_header(self):
+        cv = self.bg
+        cv.delete("hdr")
+        m = self.MARGIN
+        # logo: küçük cevap kâğıdı
+        round_rect(cv, m, 14, m + 42, 66, 8, fill="#FFFFFF", outline=LINE, tags="hdr")
+        for i in range(3):
+            for j in range(3):
+                x, y = m + 11 + j * 10, 26 + i * 12
+                filled = (i, j) in ((0, 1), (1, 2), (2, 0))
+                cv.create_oval(x - 3.5, y - 3.5, x + 3.5, y + 3.5, fill=PRIMARY if filled else "", outline=PRIMARY, width=1, tags="hdr")
+        cv.create_text(m + 56, 30, anchor="w", text="OMR", fill=HEAD_ACCENT, font=FN["head"], tags="hdr")
+        dx = FN["head"].measure("OMR ")
+        cv.create_text(m + 56 + dx, 30, anchor="w", text="· Otomatik Cevap Kâğıdı Okuyucu" + (" ❄" if KIND == "snow" else ""), fill=HEAD_TITLE, font=FN["head"], tags="hdr")
+        cv.create_text(m + 56, 56, anchor="w", text="Kâğıt bulunur, düzeltilir, okunur ve puanlanır.", fill=HEAD_SUB, font=FN["head_sub"], tags="hdr")
+        cv.tag_raise("hdr")
+        self._draw_stepper()
+
+    def _draw_stepper(self):
+        cv = self.bg
+        cv.delete("stepper")
+        W = max(cv.winfo_width(), 400)
+        n = len(GC.STAGES)
+        span = min(560, max(W - 780, 320))
+        x0 = W - span - 50
+        if x0 < 560:                                       # çok dar pencerede gösterge çizilmez
+            return
+        xs = [x0 + span * i / (n - 1) for i in range(n)]
+        for i in range(n - 1):
+            done = self.stage_idx > i
+            cv.create_line(xs[i] + 15, 30, xs[i + 1] - 15, 30, fill=GOOD if done else STEP_LINE, width=3, tags="stepper")
+        for i, (xc, (_, label, _)) in enumerate(zip(xs, GC.STAGES)):
+            if self.stage_idx > i:
+                fill, txt, outline, tc = GOOD, "✓", GOOD, "#FFFFFF"
+            elif self.stage_idx == i:
+                fill, txt, outline, tc = PRIMARY, str(i + 1), (ACCENT if self.pulse else PRIMARY_HOVER), "#FFFFFF"
+            else:
+                fill, txt, outline, tc = STEP_IDLE_FILL, str(i + 1), STEP_IDLE_LINE, STEP_IDLE_TEXT
+            if self.stage_idx == i:                         # etkin aşamanın parıltısı
+                cv.create_oval(xc - 22, 8, xc + 22, 52, fill=mix(BG0, PRIMARY, 0.30 if self.pulse else 0.16), outline="", tags="stepper")
+            cv.create_oval(xc - 15, 15, xc + 15, 45, fill=fill, outline=outline, width=2, tags="stepper")
+            cv.create_text(xc, 30, text=txt, fill=tc, font=FN["step_num"], tags="stepper")
+            cv.create_text(xc, 62, text=label, fill=HEAD_TITLE if self.stage_idx >= i else HEAD_SUB, font=FN["step_lab"], tags="stepper")
+        cv.tag_raise("stepper")
+
+    def _set_stage(self, idx):
+        self.stage_idx = idx
+        self._draw_stepper()
+
+    def _tick(self):
+        """~25 kare/sn: ışık lekeleri süzülür, kar yağar / baloncuklar yükselir, tarama çizgisi iner."""
+        try:
+            cv = self.bg
+            W, H = max(cv.winfo_width(), 400), max(cv.winfo_height(), 300)
+            t = time.time() - self.t0
+            for b in self.blobs:
+                r = max(W, H) * 0.34
+                nx = W * (0.5 + 0.42 * math.sin(t * 0.11 + b["ph"]))
+                ny = H * (0.5 + 0.40 * math.cos(t * 0.083 + b["ph"] * 1.3))
+                if self._blob_shape != (W, H):             # boyut değiştiyse halkaları yeniden boyutlandır
+                    items = cv.find_withtag(b["tag"])
+                    for k, it in enumerate(items):
+                        rr = r * (1 - k / len(items) * 0.9)
+                        cv.coords(it, nx - rr, ny - rr, nx + rr, ny + rr)
+                else:
+                    cv.move(b["tag"], nx - b["x"], ny - b["y"])
+                b["x"], b["y"] = nx, ny
+            self._blob_shape = (W, H)
+            snow = KIND == "snow"
+            for p in self.parts:
+                p["y"] += p["v"] * p["d"]
+                if p["d"] > 0 and p["y"] > 1.02:
+                    p["y"], p["x"] = -0.03, random.random()
+                elif p["d"] < 0 and p["y"] < -0.06:
+                    p["y"], p["x"] = 1.04, random.random()
+                amp = 0.012 if snow else 0.02
+                x = (p["x"] + amp * math.sin(t * p["sw"] + p["ph"])) * W
+                y = p["y"] * H
+                cv.coords(p["it"], x, y, x + p["sz"], y + p["sz"])
+            if self.busy and self.scan_box:
+                ox, oy, dw, dh = self.scan_box
+                y = oy + ((t * 0.55) % 1.0) * dh
+                self.cv_photo.delete("scan")
+                self.cv_photo.create_rectangle(ox, y - 14, ox + dw, y + 14, fill=mix(CARD, ACCENT, 0.22), outline="", tags="scan")
+                self.cv_photo.create_rectangle(ox, y - 4, ox + dw, y + 4, fill=mix(CARD, ACCENT, 0.55), outline="", tags="scan")
+                self.cv_photo.create_line(ox, y, ox + dw, y, fill=ACCENT, width=2, tags="scan")
+        finally:
+            self.root.after(40, self._tick)
+
+    # ------------------------------------------------------------------ boş / meşgul durumlar
+    def _size(self, cv):
+        return max(cv.winfo_width(), 300), max(cv.winfo_height(), 260)
 
     def _draw_empty(self):
-        for cv, text in ((self.cv_photo, "Henüz fotoğraf yok.\n\n«Fotoğraf Seç…» düğmesine basın\nveya listeden bir örnek seçin."),
-                         (self.cv_sheet, "Okunan sayfa burada görünecek.")):
-            cv.delete("all")
-            cv.create_text(max(cv.winfo_width(), 300) // 2, max(cv.winfo_height(), 240) // 2, text=text, fill=GREY, font=(FONT, 11), justify="center")
+        self.scan_box = None
+        self.cv_photo.configure(cursor="hand2")
+        self.cv_sheet.configure(cursor="arrow")
+        cv = self.cv_photo
+        w, h = self._size(cv)
+        cv.delete("all")
+        cv.create_rectangle(8, 8, w - 8, h - 8, outline=LINE, dash=(7, 5), width=2)
+        cv.create_text(w // 2, h // 2 - 52, text="📷", font=FN["icon"], fill=DIM)
+        cv.create_text(w // 2, h // 2 + 14, text="Fotoğraf seçmek için tıklayın", font=FN["hero"], fill=TEXT)
+        cv.create_text(w // 2, h // 2 + 44, text="ya da aşağıdan bir örnek seçin", font=FN["body"], fill=MUTED)
+        w2, h2 = self._size(self.cv_sheet)
+        self.cv_sheet.delete("all")
+        self.cv_sheet.create_text(w2 // 2, h2 // 2, text="Okunan sayfa burada görünecek", font=FN["body"], fill=DIM)
+
+    def _show_preview(self, scan):
+        """Seçilen ham fotoğrafı (hızlı, küçük) gösterir; scan=True ise üstünde tarama çizgisi gezer."""
+        cv = self.cv_photo
+        w, h = self._size(cv)
+        cv.delete("all")
+        self.scan_box = None
+        try:
+            b64, (dw, dh) = GC.thumbnail_b64(self.current_path, w - 4, h - 4)
+            ph = tk.PhotoImage(data=b64)
+            self.refs["preview"] = ph
+            ox, oy = (w - dw) // 2, (h - dh) // 2
+            cv.create_image(ox, oy, image=ph, anchor="nw")
+            cv.create_rectangle(ox, oy, ox + dw, oy + dh, outline=LINE)
+            if scan:
+                self.scan_box = (ox, oy, dw, dh)
+        except Exception:                                  # noqa: BLE001 - dosya açılamıyorsa yalnızca yazı göster
+            cv.create_text(w // 2, h // 2, text=os.path.basename(self.current_path or ""), font=FN["body"], fill=MUTED)
+
+    def _draw_busy(self):
+        cv = self.cv_sheet
+        cv.configure(cursor="watch")
+        cv.delete("all")
+        w, h = self._size(cv)
+        dots = "." * (int(time.time() * 3) % 4)
+        cv.create_text(w // 2, h // 2 - 12, text="Okunuyor" + dots, font=FN["hero"], fill=PRIMARY)
+        cv.create_text(w // 2, h // 2 + 24, text=self.stage_text, font=FN["body"], fill=MUTED)
+
+    def _draw_failed(self):
+        self._show_preview(False)
+        cv = self.cv_sheet
+        w, h = self._size(cv)
+        cv.delete("all")
+        cv.create_text(w // 2, h // 2, text="Bu fotoğraftan sayfa çıkarılamadı", font=FN["body"], fill=BAD)
+        self.cv_photo.configure(cursor="hand2")
+
+    def _empty_click(self, _e):
+        if not self.data and not self.busy:
+            self.choose_file()
+
+    def _show_banner(self, kind, title, text):
+        bg, fg = BANNER_ERR if kind == "error" else BANNER_WARN
+        for wdg in (self.banner, self.banner_title, self.banner_text):
+            wdg.configure(bg=bg)
+        self.banner_title.configure(text=title, fg=fg)
+        self.banner_text.configure(text=text, fg=fg)
+        if not self.banner_shown:
+            self.banner.pack(side="top", fill="x", padx=12, pady=(0, 6), after=self.top_frame)
+            self.banner_shown = True
+
+    def _hide_banner(self):
+        if self.banner_shown:
+            self.banner.pack_forget()
+            self.banner_shown = False
+
+    def _reset_tiles(self):
+        self.hl_q = None
+        for q, lb in enumerate(self.tile_lbls):
+            lb.configure(text=f"{q + 1}\n–", bg=TILE["empty"][0], fg=TILE["empty"][1], highlightbackground=CARD)
 
     def _clear_results(self):
-        self.score_lbl.config(text="–", fg=TEAL)
-        self.pct_lbl.config(text="", fg=GREY)
+        self.gauge.reset()
         for v in self.chip.values():
-            v.config(text="–")
-        self.tree.delete(*self.tree.get_children())
-        self.msg.config(text="", fg=INK)
-        self.btn_save.config(state="disabled")
-        self.btn_folder.config(state="disabled")
+            v.configure(text="–")
+        self._hide_banner()
+        self._reset_tiles()
+        self.btn_save.set_enabled(False)
+        self.btn_folder.set_enabled(False)
 
-    def _set_busy(self, busy, text=None):
+    def _set_busy(self, busy):
         self.busy = busy
-        state = "disabled" if busy else "normal"
-        self.btn_open.config(state=state)
-        self.combo.config(state="disabled" if busy else "readonly")
-        self.btn_again.config(state="disabled" if (busy or not self.current_path) else "normal")
+        self.btn_open.set_enabled(not busy)
+        self.btn_again.set_enabled(not busy and bool(self.current_path))
         if busy:
             self.t_start = time.time()
-            self.progress.pack(side="right")
-            self.progress.start(12)
         else:
-            self.progress.stop()
-            self.progress.pack_forget()
-        if text:
-            self.status.config(text=text)
+            self.cv_photo.delete("scan")
+            self.scan_box = None
+            for cv in (self.cv_photo, self.cv_sheet):
+                cv.configure(cursor="arrow")
 
     # ------------------------------------------------------------------ eylemler
+    def bump_font(self, d):
+        new = max(-2, min(5, self.delta + d))
+        if new == self.delta:
+            return
+        self.delta = new
+        for name, (size, _b, _k) in FONT_SPEC.items():
+            FN[name].configure(size=size + new)
+        for b in (self.btn_open, self.btn_again, self.btn_thumbs, self.btn_fm, self.btn_fp, self.btn_theme, self.btn_save, self.btn_folder):
+            b._draw()
+        self.relayout()
+        self._draw_header()
+
     def choose_file(self):
         if self.busy:
             return
@@ -213,75 +701,130 @@ class App:
         path = filedialog.askopenfilename(title="Cevap kâğıdı fotoğrafını seçin", initialdir=start if os.path.isdir(start) else None,
                                           filetypes=[("Fotoğraflar", "*.jpg *.jpeg *.png *.bmp *.tif *.tiff"), ("Tüm dosyalar", "*.*")])
         if path:
-            self.combo.set("")
             self.run(path)
-
-    def _sample_chosen(self, _e=None):
-        i = self.combo.current()
-        if i >= 0 and not self.busy:
-            self.run(self.samples[i][1])
 
     def rerun(self):
         if self.current_path and not self.busy:
             self.run(self.current_path)
+
+    def toggle_thumbs(self):
+        self.thumbs_open = not self.thumbs_open
+        self.btn_thumbs.set_text("Örnekler ▾" if self.thumbs_open else "Örnekler ▸")
+        self.relayout()
 
     def run(self, path):
         if self.busy:
             return
         key, err = GC.parse_key_text(self.key_var.get())
         if err:
-            self.key_msg.config(text=err)
+            self.key_msg.configure(text=err)
             self.key_entry.focus_set()
             return
-        self.key_msg.config(text="")
+        self.key_msg.configure(text="")
+        self.run_id += 1
         self.current_path = path
         self.data = None
+        self.fail_data = None
+        self.failed = False
+        self.sheet_geom = None
         self._clear_results()
-        self.cv_photo.delete("all")
-        self.cv_sheet.delete("all")
-        self.pct_lbl.config(text="Okunuyor…")
-        self._set_busy(True, f"Okunuyor: {os.path.basename(path)}  (kâğıt bulunuyor, düzeltiliyor, işaretler okunuyor; birkaç saniye sürer)")
+        self._select_thumb(path)
+        self._set_busy(True)
+        self.stage_text = GC.STAGES[0][2]
+        self._set_stage(0)
+        self._show_preview(True)
+        self._draw_busy()
+        self.status.configure(text=f"Okunuyor: {os.path.basename(path)}")
+        q = self.q
 
         def work():
-            self.q.put(GC.analyze(path, key))
+            q.put(("done", GC.analyze(path, key, progress=lambda name: q.put(("stage", name)))))
         threading.Thread(target=work, daemon=True).start()
 
     def _poll(self):
         try:
             while True:
-                data = self.q.get_nowait()
-                self._finished(data)
+                kind, payload = self.q.get_nowait()
+                if kind == "stage":
+                    if payload in GC.STAGE_KEYS:
+                        i = GC.STAGE_KEYS.index(payload)
+                        self.stage_text = GC.STAGES[i][2]
+                        self._set_stage(i)
+                elif kind == "thumbs":
+                    self._fill_thumbs(payload)
+                elif kind == "done":
+                    self._finished(payload)
         except queue.Empty:
             pass
         if self.busy:
-            self.status.config(text=f"Okunuyor: {os.path.basename(self.current_path or '')} … {time.time() - self.t_start:.0f} sn")
-        self.root.after(150, self._poll)
+            self.pulse = not self.pulse
+            self._draw_stepper()
+            self._draw_busy()
+            self.status.configure(text=f"Okunuyor: {os.path.basename(self.current_path or '')} … {time.time() - self.t_start:.0f} sn")
+        self.root.after(220, self._poll)
 
     def _finished(self, data):
         self._set_busy(False)
         if not data["ok"]:
             self.data = None
-            self.score_lbl.config(text="!", fg=RED)
-            self.pct_lbl.config(text=data["title"], fg=RED)
-            self.msg.config(text=data["message"], fg=INK)
-            self._show_empty()
-            self.status.config(text=f"Okunamadı: {os.path.basename(data['path'])}")
+            self.failed = True
+            self.fail_data = data
+            self._show_error(data)
             return
         self.data = data
-        self.pct_lbl.config(fg=GREY)
-        self.score_lbl.config(text=f"{data['score']} / {data['max_score']}", fg=TEAL)
-        self.pct_lbl.config(text=f"%{data['percent']:.0f} doğru")
+        self._show_result(data, animate=True)
+
+    def _show_error(self, data):
+        self._set_stage(-1)
+        self.gauge.error()
+        self._show_banner("error", data["title"], data["message"])
+        self._draw_failed()
+        self._status(f"Okunamadı: {os.path.basename(data['path'])}")
+
+    def _show_result(self, data, animate):
+        self._set_stage(5)
+        self.gauge.show(data["score"], data["max_score"], data["percent"])
         for k, v in data["counts"].items():
-            self.chip[k].config(text=str(v))
-        for no, read, key, text, tag in data["rows"]:
-            self.tree.insert("", "end", values=(no, read, key, text), tags=(tag,))
-        warn = "\n".join("⚠ " + w for w in data["warnings"])
-        self.msg.config(text=warn, fg=ORANGE)
-        self.btn_save.config(state="normal")
-        self.btn_folder.config(state="disabled")
-        self.saved_dir = None
+            self.chip[k].configure(text=str(v))
+        if data["warnings"]:
+            self._show_banner("warn", "Dikkat", "\n".join("• " + w for w in data["warnings"]))
+        self.btn_save.set_enabled(True)
+        self.btn_folder.set_enabled(bool(self.saved_dir))
         self._draw_images()
-        self.status.config(text=f"Bitti: {os.path.basename(data['path'])} — {data['seconds']:.1f} sn")
+        rid = self.run_id
+        for i, (no, read, key, text, tag) in enumerate(data["rows"]):          # kutucuklar sırayla belirir (tema değişiminde hemen)
+            if animate:
+                self.root.after(40 * i + 120, lambda i=i, no=no, read=read, tag=tag: self._tile_set(rid, i, no, read, tag))
+            else:
+                self._tile_set(rid, i, no, read, tag)
+        if animate:
+            self.saved_dir = None
+            self._status(f"Bitti: {os.path.basename(data['path'])} — {data['seconds']:.1f} sn.   Bir soru kutucuğuna tıklayınca sayfada o satır işaretlenir.")
+
+    def _tile_set(self, rid, i, no, read, tag):
+        if rid != self.run_id or not self.data:           # bu arada yeni bir okuma başladıysa eski sonucu yazma
+            return
+        bg, fg = TILE[tag]
+        self.tile_lbls[i].configure(text=f"{no}\n{read} {TILE_SYM[tag]}", bg=bg, fg=fg)
+
+    def _status(self, text):
+        self._status_default = text
+        self.status.configure(text=text)
+
+    def _tile_hover(self, q, over):
+        if over and self.data:
+            no, read, key, text, tag = self.data["rows"][q]
+            self.status.configure(text=f"Soru {no}:  okunan = {read}   ·   anahtar = {key}   ·   {text}")
+        else:
+            self.status.configure(text=self._status_default)
+
+    def _tile_click(self, q):
+        if not self.data:
+            return
+        self.hl_q = None if self.hl_q == q else q
+        for i, lb in enumerate(self.tile_lbls):
+            lb.configure(highlightbackground=WARN if i == self.hl_q else CARD)
+        self._draw_highlight()
 
     def save(self):
         if not self.data:
@@ -289,10 +832,10 @@ class App:
         try:
             self.saved_dir = GC.save_outputs(self.data)
         except OSError as e:
-            self.status.config(text=f"Kaydedilemedi: {e}")
+            self._status(f"Kaydedilemedi: {e}")
             return
-        self.btn_folder.config(state="normal")
-        self.status.config(text=f"Kaydedildi: {self.saved_dir}")
+        self.btn_folder.set_enabled(True)
+        self._status(f"Kaydedildi: {self.saved_dir}")
 
     def open_folder(self):
         if not self.saved_dir:
@@ -305,33 +848,111 @@ class App:
             else:
                 subprocess.Popen(["xdg-open", self.saved_dir])
         except OSError as e:
-            self.status.config(text=f"Klasör açılamadı: {e}")
+            self._status(f"Klasör açılamadı: {e}")
 
     # ------------------------------------------------------------------ görüntü çizimi
     def _schedule_redraw(self):
         if self._resize_job:
             self.root.after_cancel(self._resize_job)
-        self._resize_job = self.root.after(120, self._draw_images)
+        self._resize_job = self.root.after(120, self._redraw)
+
+    def _redraw(self):
+        self._resize_job = None
+        if self.data:
+            self._draw_images()
+        elif self.busy:
+            self._show_preview(True)
+            self._draw_busy()
+        elif self.failed:
+            self._draw_failed()
+        else:
+            self._draw_empty()
 
     def _draw_images(self):
-        self._resize_job = None
         if not self.data:
-            if not self.busy:
-                self._draw_empty()
             return
+        self.scan_box = None
         for name, cv, img in (("photo", self.cv_photo, self.data["photo_img"]), ("sheet", self.cv_sheet, self.data["sheet_img"])):
             w, h = cv.winfo_width(), cv.winfo_height()
             if w < 20 or h < 20:
                 continue
-            b64, _ = GC.fit_png_base64(img, w - 4, h - 4)
+            b64, (dw, dh) = GC.fit_png_base64(img, w - 4, h - 4)
             ph = tk.PhotoImage(data=b64)
-            self.photo_refs[name] = ph                    # referansı tut, yoksa görüntü kaybolur
+            self.refs[name] = ph                           # referansı tut, yoksa görüntü kaybolur
+            cv.configure(cursor="arrow")
             cv.delete("all")
-            cv.create_image(w // 2, h // 2, image=ph, anchor="center")
+            ox, oy = (w - dw) // 2, (h - dh) // 2
+            cv.create_image(ox, oy, image=ph, anchor="nw")
+            cv.create_rectangle(ox, oy, ox + dw, oy + dh, outline=LINE)
+            if name == "sheet":
+                self.sheet_geom = (ox, oy, dw / img.size[0])
+        self._draw_highlight()
+
+    def _draw_highlight(self):
+        self.cv_sheet.delete("hl")
+        if self.hl_q is None or not self.sheet_geom:
+            return
+        ox, oy, k = self.sheet_geom
+        x1, y1, x2, y2 = GC.question_box(self.hl_q)
+        self.cv_sheet.create_rectangle(ox + x1 * k, oy + y1 * k, ox + x2 * k, oy + y2 * k, outline=WARN, width=3, tags="hl")
+
+    # ------------------------------------------------------------------ örnek fotoğraf şeridi
+    def _load_thumbs(self):
+        items = []
+        for name, path in self.samples:
+            try:
+                b64, _ = GC.thumbnail_b64(path, 70, 92)
+                items.append((name, path, b64))
+            except Exception:                              # noqa: BLE001 - bozuk dosya şeridi bozmasın
+                continue
+        self.q.put(("thumbs", items))
+
+    def _fill_thumbs(self, items):
+        self.thumb_cache = items
+        g = self.gal
+        g.delete("all")
+        self.thumb_items = []
+        x = 10
+        for i, (name, path, b64) in enumerate(items):
+            ph = tk.PhotoImage(data=b64)
+            self.refs[f"thumb{i}"] = ph
+            demo = name.startswith("demo/")
+            tag = f"th{i}"
+            g.create_rectangle(x, 4, x + 78, 98, fill=THUMB_BG, outline=LINE, width=1, tags=(tag, f"box{i}"))
+            g.create_image(x + 39, 51, image=ph, anchor="center", tags=(tag,))
+            label = ("⚠ " if demo else "") + os.path.splitext(name.split("/")[-1])[0].replace("sheet", "")
+            g.create_text(x + 39, 111, text=label, font=FN["tiny"], fill=ORANGE if demo else MUTED, tags=(tag,))
+            g.tag_bind(tag, "<Button-1>", lambda e, p=path: self._thumb_click(p))
+            g.tag_bind(tag, "<Enter>", lambda e, i=i: self._thumb_hover(i, True))
+            g.tag_bind(tag, "<Leave>", lambda e, i=i: self._thumb_hover(i, False))
+            self.thumb_items.append((path, i))
+            x += 90
+        g.configure(scrollregion=(0, 0, x + 6, 124))
+        if self.current_path:
+            self._select_thumb(self.current_path)
+
+    def _thumb_click(self, path):
+        if not self.busy:
+            self.run(path)
+
+    def _thumb_hover(self, i, over):
+        if i != self.selected_thumb:
+            self.gal.itemconfigure(f"box{i}", outline=VIOLET if over else LINE, width=2 if over else 1)
+        self.gal.configure(cursor="hand2" if over and not self.busy else "arrow")
+
+    def _select_thumb(self, path):
+        self.selected_thumb = None
+        for p, i in self.thumb_items:
+            same = os.path.abspath(p) == os.path.abspath(path)
+            self.gal.itemconfigure(f"box{i}", outline=PRIMARY if same else LINE, width=3 if same else 1)
+            if same:
+                self.selected_thumb = i
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    theme = "kis" if "--kis" in argv else "renkli"
+    args = [a for a in argv if not a.startswith("--")]
     if sys.platform.startswith("win"):
         try:                                               # Windows'ta bulanık yazıyı önler
             import ctypes
@@ -339,7 +960,7 @@ def main(argv=None):
         except Exception:                                  # noqa: BLE001
             pass
     root = tk.Tk()
-    App(root, argv[0] if argv else None)
+    App(root, args[0] if args else None, theme)
     root.mainloop()
     return 0
 

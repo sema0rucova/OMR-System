@@ -19,8 +19,9 @@ python -m src.main data/photos/sheetD_right_tilt.jpg
 python -m src.main data/photos/*.jpg --out outputs/demo      # also saves flattened sheet, binary image, marked result, corners
 python -m src.main photo.jpg --key BADCEABDCEEBCADBACDE --json
 ```
-Window interface (tkinter, ships with Python; no extra package): `python -m src.gui` (Windows: `py -m src.gui`), optionally `python -m src.gui photo.jpg`.
-Pick a photo (or an example from the list) → the photo with the detected corners, the rectified sheet with marked answers (green correct, red wrong, orange multiple), the score and a per-question table appear side by side; results can be saved to `outputs/gui/`. Logic lives in `src/gui_core.py` (tested), the window in `src/gui.py`.
+Window interface (tkinter, ships with Python; no extra package): `python -m src.gui` (Windows: `py -m src.gui`), optionally `python -m src.gui photo.jpg`; `--kis` starts in winter mode.
+Two light themes, switched with the "Tema" button or the T key: Renkli (animated pastel background) and Kış (falling snow). Reading progress is shown as a five-step indicator.
+Pick a photo (or an example from the list) → the photo with the detected corners, the rectified sheet with marked answers (green correct, red wrong, orange multiple), the score and a per-question table appear side by side; results can be saved to `outputs/gui/`. Logic lives in `src/gui_core.py` (tested), the window in `src/gui.py`, colours in `src/gui_theme.py`.
 Example output (sheet with 3 intentional double marks):
 ```
 Correct: 17  Wrong: 0  Blank: 0  Invalid (multiple marks): 3        # (printed in Turkish by the program)

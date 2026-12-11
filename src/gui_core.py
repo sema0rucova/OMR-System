@@ -73,12 +73,42 @@ def table_rows(result, key):
     return rows
 
 
-def analyze(path, key=None):
+# hattın aşamaları (main.process_gray'ın progress() çağrılarıyla aynı sıra) ve ekranda görünen adları
+STAGES = [("corners", "Kâğıdı bul", "Kâğıt aranıyor…"), ("orientation", "Yön", "Kâğıdın yönü bulunuyor…"),
+          ("warp", "Düzelt", "Sayfa düzeltiliyor (perspektif)…"), ("alignment", "Hizala", "Hizalama kontrol ediliyor…"),
+          ("read", "Oku", "İşaretler okunuyor ve puanlanıyor…")]
+STAGE_KEYS = [k for k, _, _ in STAGES]
+
+
+def score_level(percent):
+    """Puan rengi için düzey: 'good' (>=80), 'mid' (>=50), 'bad'."""
+    return "good" if percent >= 80 else "mid" if percent >= 50 else "bad"
+
+
+def thumbnail_b64(path, w=70, h=92):
+    """Örnek fotoğraf için küçük resim (base64 PNG). Büyük JPEG'lerde Pillow'un draft kipiyle hızlı açılır."""
+    img = Image.open(path)
+    try:
+        img.draft("RGB", (w * 2, h * 2))
+    except Exception:                                  # noqa: BLE001 - JPEG olmayan dosyalarda draft yok
+        pass
+    return fit_png_base64(img, w, h, max_zoom=1.0)
+
+
+def question_box(q, pad=8):
+    """Düzeltilmiş sayfada q. sorunun (0-tabanlı) satır kutusu (x1, y1, x2, y2) — sayfa koordinatında."""
+    pts = [C.bubble_center(q, o) for o in range(len(C.OPTIONS))]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    r = C.BUBBLE_R + pad
+    return min(xs) - r, min(ys) - r, max(xs) + r, max(ys) + r
+
+
+def analyze(path, key=None, progress=None):
     """Fotoğrafı okur. Döndürür sözlük: ok=True ise sonuç ve hazır görseller; ok=False ise title/message.
-    Pencere iş parçacığından ÇAĞRILABİLİR (tkinter kullanmaz)."""
+    progress(aşama_adı) isteğe bağlı: hat her aşamaya başlarken çağrılır. Pencere iş parçacığından ÇAĞRILABİLİR (tkinter kullanmaz)."""
     key = list(C.ANSWER_KEY) if key is None else list(key)
     try:
-        res = M.process_file(path, key=key)
+        res = M.process_file(path, key=key, progress=progress)
         photo = M.corners_overlay(res)
         sheet = M.overlay_image(res, key)
     except Exception as e:                      # noqa: BLE001 - arayüz hiçbir durumda çökmemeli; hata kullanıcıya anlatılır
