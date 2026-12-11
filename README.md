@@ -26,6 +26,8 @@ Score: 17 / 20  (85%)
 ```
 Options: `--key` (20 letters, default `config.ANSWER_KEY`), `--corners x1,y1,...,x4,y4` (skip automatic paper detection),
 `--no-refine` (skip fine registration), `--method otsu|adaptive|fixed`, `--out DIR`, `--json`.
+Demo inputs: `data/demo/` holds degraded copies of project photos (strong shadow, 90° rotation, heavy blur, no paper), made by
+`python -m src.make_demo_images`; e.g. `python -m src.main data/demo/blur6_sheetB.jpg` is rejected with a clear message.
 Exit code 2 and a clear message (not a traceback) if the paper is not found, the sheet does not match the template or the file is unreadable.
 
 Print the sheet from `data/answer_sheet.pdf` (A4, 100 % scale, 15 mm margins), mark it with a dark pen/pencil, photograph it.
