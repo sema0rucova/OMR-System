@@ -19,6 +19,8 @@ python -m src.main data/photos/sheetD_right_tilt.jpg
 python -m src.main data/photos/*.jpg --out outputs/demo      # also saves flattened sheet, binary image, marked result, corners
 python -m src.main photo.jpg --key BADCEABDCEEBCADBACDE --json
 ```
+Window interface (tkinter, ships with Python; no extra package): `python -m src.gui` (Windows: `py -m src.gui`), optionally `python -m src.gui photo.jpg`.
+Pick a photo (or an example from the list) → the photo with the detected corners, the rectified sheet with marked answers (green correct, red wrong, orange multiple), the score and a per-question table appear side by side; results can be saved to `outputs/gui/`. Logic lives in `src/gui_core.py` (tested), the window in `src/gui.py`.
 Example output (sheet with 3 intentional double marks):
 ```
 Correct: 17  Wrong: 0  Blank: 0  Invalid (multiple marks): 3        # (printed in Turkish by the program)
@@ -51,7 +53,7 @@ The answer key lives in `src/config.py`.
 | `src/main.py` | end-to-end command line | #29 |
 | `src/make_template.py`, `src/config.py` | answer-sheet template, geometry and all tunable parameters | – |
 | `src/experiments_stage*.py`, `src/figures_stage2.py` | experiments → `outputs/*.csv`, `outputs/*.png`, `outputs/stage*_results.md` | #30–#31 |
-| `tests/` | 180 tests (`python -m tests.run_all`, ~2 min; no pytest needed) | – |
+| `tests/` | 185 tests (`python -m tests.run_all`, ~2 min; no pytest needed) | – |
 | `data/` | `photos/` (14 test photos), `ground_truth.csv`, template, printable PDF | – |
 | `report/` | per-stage technical notes (drafts of the report sections) | – |
 | `INTERFACE.md` | data formats and function signatures between modules | – |

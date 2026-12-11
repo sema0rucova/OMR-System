@@ -147,7 +147,7 @@ c.push(table([2000, 7638], [
   ["main.py", "process_gray / process_file (tüm hat), choose_orientation (4 yön, NCC), SheetMismatch hatası, komut satırı (--key, --out, --json, --method, --no-refine)"],
   ["config.py", "NUM_QUESTIONS=20, BUBBLE_R=12, ANSWER_KEY, FILL_THRESHOLD=0.40, FILL_REL=0.7, FILL_DISC_FRAC=0.6, BINARIZE_METHOD='adaptive', EDGE_SIGMA=1.5"],
   ["make_template.py", "Cevap kâğıdı şablonu ve PDF üretimi"],
-  ["experiments_stage2…9.py, tests/", "Deney betikleri (rapordaki tablolar bunlardan) ve 180 test (python -m tests.run_all)"],
+  ["experiments_stage2…9.py, tests/", "Deney betikleri (rapordaki tablolar bunlardan) ve 185 test (python -m tests.run_all)"],
 ]));
 c.push(gap());
 c.push(NOTE("Görev listesinde #14–#17 (konturlar, kâğıt, dörtgen) Roujina'ya yazılı. Kodun gerçekte kim tarafından yazıldığı ve araç/yapay zekâ yardımı kullanımı hakkında raporda yazdığınız ifade ile sunumda söyleyeceğiniz şey AYNI olmalı (akademik dürüstlük kuralı). Bu kararı ikiniz verin ve raporun ilgili kırmızı [[TEAM: …]] yerlerini buna göre doldurun."));
@@ -180,7 +180,7 @@ const qa = [
   ["Doluluk oranı ve neden 0.6R disk?", "Baloncuğun içindeki koyu piksel oranı. Basılı halkayı (kenar çizgisi) dışarıda bırakmak için yarıçapın %60'ı kadar disk kullanıyoruz."],
   ["0.40 ve 0.7 eşiklerini nasıl seçtiniz?", "İşaretli şıklar ≥0.64, işaretsiz ≤0.00 çıktı; arası geniş bir plato: 0.05–0.60 arası her eşikte 0 hata (0.70'ten itibaren hata). 0.40 platonun ortasında. Bağıl kural 0.7 ile çoklu işaretleri yakalıyor."],
   ["İki işaret ya da yarım dolu baloncuk ne olur?", "Birden fazla işaret → 'çoklu', geçersiz sayılır (puan yok). Doluluk 0.20–0.75 arasındaysa 'emin değil' uyarısı verilir. Bu puanlama kuralı bizim varsayımımız; sınav kuralına göre değişebilir."],
-  ["Programın doğruluğu nasıl test edildi?", "180 otomatik test (python -m tests.run_all) + 'mutasyon kontrolü' (koda bilerek hata koyup testin yakalayıp yakalamadığına bakmak). Uçtan uca 14 fotoğraf: 280/280. 66 stres koşusu: 46 doğru, 20 açık hata, 0 sessiz yanlış."],
+  ["Programın doğruluğu nasıl test edildi?", "185 otomatik test (python -m tests.run_all) + 'mutasyon kontrolü' (koda bilerek hata koyup testin yakalayıp yakalamadığına bakmak). Uçtan uca 14 fotoğraf: 280/280. 66 stres koşusu: 46 doğru, 20 açık hata, 0 sessiz yanlış."],
   ["Sonuçlar genellenir mi?", "Bunu iddia etmiyoruz: 14 fotoğraf, tek yazıcı, tek telefon; ayar ve test aynı fotoğraflarda. Bağımsız test seti yok. Bu, raporda ve slaytta açıkça sınır olarak yazılı."],
   ["Süre ne kadar, zaman nerede harcanıyor?", "Fotoğraf başına ≈3–6 s (12 MP'ler daha yavaş), saf Python/NumPy. Kâğıt bulma ≈0.1 s; asıl süre warp ve ince hizalamada (≈1.5–1.9 s)."],
   ["Farklı bir cevap kâğıdı kullanılabilir mi?", "Şablon (make_template.py) ve config.py sabit 20×5 düzen için yazıldı. Başka düzen için şablon ve yerleşim sabitleri değişmeli; bu bir sınır."],
@@ -212,6 +212,7 @@ c.push(table([600, 1200, 4300, 3538], [
   ["7", "Sama", "python -m src.main data/demo/rot90_sheetB.jpg", "(İsteğe bağlı) 90° döndürülmüş fotoğraf: yönelim otomatik bulunur, 16/20."],
 ], NAVY));
 c.push(gap());
+c.push(P([r("İsteğe bağlı pencere arayüzü: ", { bold: true }), r("py -m src.gui (Mac/Linux: python3 -m src.gui). “Fotoğraf Seç…” ile ya da listeden örnek seçin; fotoğraf, düzeltilmiş sayfa ve puan yan yana çıkar. Yukarıdaki komut satırı demosunun yerine ya da yanında kullanabilirsiniz. Önce kendi laptopunuzda deneyin; pencere açılmazsa komut satırı demosuna dönün.")]));
 c.push(P("Kodu gezme: jüri istediğini açabilsin diye şu dosyaları editörde hazır tutun: edges.py (sobel_gradients, non_max_suppression), paper.py, homography.py (compute_homography), warp.py (bilinear_sample), bubbles.py (decide), main.py (process_gray)."));
 c.push(H2("Hata mesajları ne demek"));
 c.push(table([3800, 5838], [

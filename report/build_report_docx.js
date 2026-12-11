@@ -240,7 +240,7 @@ TAB([["Module", "Content"],
      ["binarize.py, bubbles.py, grade.py", "Otsu, fixed and adaptive thresholds, fill ratios, decision rule, grading, ground-truth comparison"],
      ["main.py, config.py", "end-to-end program, orientation search, error handling, command line, all parameters"],
      ["make_template.py", "generates the printable sheet and the reference image"],
-     ["tests/ (180 tests)", "unit tests against hand calculations and SciPy, mutation checks, end-to-end tests on synthetic photographs"],
+     ["tests/ (185 tests)", "unit tests against hand calculations and SciPy, mutation checks, end-to-end tests on synthetic photographs"],
      ["experiments_stage*.py", "scripts that regenerate every table and figure of Section 6"]],
     "Source layout of the repository.", [4.2, 8]);
 H2("5.1 Installation and execution");
@@ -248,7 +248,7 @@ CODE(["pip install -r requirements.txt     # numpy, Pillow, matplotlib (scipy on
       "python -m src.main data/photos/sheetA_right_tilt.jpg                # grade one photograph",
       "python -m src.main data/photos/*.jpg --out outputs/demo             # plus debug images",
       "python -m src.main photo.jpg --key BADCEABDCEEBCADBACDE --json      # custom key, JSON output",
-      "python -m tests.run_all                                             # 180 tests, about 2 minutes",
+      "python -m tests.run_all                                             # 185 tests, about 2 minutes",
       "python -m src.experiments_stage9 e2e|params|stress|geometry|report  # regenerate Section 6"]);
 P("The program prints per-question answers and statuses (ok, blank, multiple), the score, the alignment quality, warnings (for example uncertain or misaligned questions) and the run time. Failures (paper not found, sheet does not match the template, unreadable file) print a message on standard error and exit with code 2. With {{--out}} it writes the rectified page, the binary image, the graded overlay, a corners overlay and a JSON result per photograph. The source code and the report refer to the same repository version (https://github.com/sema0rucova/omr-system).");
 H2("5.2 Verification");
