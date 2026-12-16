@@ -1,6 +1,6 @@
 """Homografi testleri.  Çalıştırma (proje klasöründen):  python -m tests.test_homography
 
-NOT: numpy.linalg SADECE bu testte, kodumuzu bağımsız bir yöntemle doğrulamak için kullanılır.
+Not: numpy.linalg'i sadece bu testte, kendi kodumuzu bağımsız bir yöntemle doğrulamak için kullanıyoruz.
 """
 import numpy as np
 from src import config as C
@@ -8,7 +8,7 @@ from src import homography as Hm
 
 
 def _rand_quad(rs, w=960, h=1280):
-    """Eğik duran, dışbükey, rastgele bir kâğıt dörtgeni (TL, TR, BR, BL)."""
+    """Eğik duran, dışbükey, rastgele bir kâğıt dörtgeni üretir (TL, TR, BR, BL)."""
     cx, cy = w / 2, h / 2
     pts = []
     for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
@@ -31,7 +31,7 @@ def test_solver_matches_numpy():
 
 
 def test_solver_needs_pivoting():
-    A = np.array([[0.0, 2.0], [3.0, 1.0]])                 # sol üst 0: pivotlama olmadan bölme hatası
+    A = np.array([[0.0, 2.0], [3.0, 1.0]])                 # sol üst 0: pivotlama olmasaydı sıfıra bölme hatası olurdu
     assert np.allclose(Hm.solve_linear(A, [4.0, 5.0]), [1.0, 2.0])
     A = np.array([[1e-14, 1.0], [1.0, 1.0]])               # çok küçük pivot
     assert np.allclose(Hm.solve_linear(A, [1.0, 2.0]), np.linalg.solve(A, [1.0, 2.0]), atol=1e-9)
@@ -56,14 +56,14 @@ def test_identity_and_translation_by_hand():
     sq = np.array([[0, 0], [10, 0], [10, 10], [0, 10]], float)
     H = Hm.compute_homography(sq, sq)
     assert np.allclose(H, np.eye(3), atol=1e-12)
-    H = Hm.compute_homography(sq, sq + [5, -3])            # elle: sadece öteleme
+    H = Hm.compute_homography(sq, sq + [5, -3])            # elle hesapladık: sadece öteleme
     assert np.allclose(H, [[1, 0, 5], [0, 1, -3], [0, 0, 1]], atol=1e-10)
-    H = Hm.compute_homography(sq, 2 * sq)                  # elle: 2 kat büyütme
+    H = Hm.compute_homography(sq, 2 * sq)                  # elle hesapladık: 2 kat büyütme
     assert np.allclose(H, [[2, 0, 0], [0, 2, 0], [0, 0, 1]], atol=1e-10)
 
 
 def test_dlt_system_structure():
-    """Sistemin her satırı elle kurulan denklemle aynı olmalı ve H'nin gerçek değerleri sistemi sağlamalı."""
+    """Sistemin her satırı elle kurduğumuz denklemle aynı olmalı ve H'nin gerçek değerleri sistemi sağlamalı."""
     src = np.array([[1.0, 2.0], [5.0, 1.0], [6.0, 7.0], [0.0, 5.0]])
     Htrue = np.array([[1.1, 0.1, 3.0], [-0.05, 0.9, 2.0], [0.002, 0.001, 1.0]])
     dst = Hm.apply_homography(Htrue, src)
@@ -77,14 +77,14 @@ def test_dlt_system_structure():
 
 
 def test_recovers_known_homography():
-    """Bilinen H ile köşeleri dönüştür, H'yi geri bul; ek 30 noktada da uyuşmalı (köşelerden bağımsız kontrol)."""
+    """Bilinen bir H ile köşeleri dönüştür, H'yi geri bul; ek 30 noktada da uyuşmalı (köşelerden bağımsız bir kontrol)."""
     rs = np.random.RandomState(1)
     tc = Hm.target_corners()
     for _ in range(200):
         quad = _rand_quad(rs)
-        H = Hm.compute_homography(quad, tc)                # foto -> düz
+        H = Hm.compute_homography(quad, tc)                # fotoğraftan düz sayfaya
         assert Hm.reprojection_error(H, quad, tc).max() < 1e-8
-        # kâğıdın içinden rastgele noktalar: H'nin tersi ile geri dönüş
+        # kâğıdın içinden rastgele noktalar: H'nin tersiyle geri dönüyor
         Hi = Hm.invert_homography(H)
         pts = tc[0] + rs.rand(30, 2) * (tc[2] - tc[0])
         back = Hm.apply_homography(H, Hm.apply_homography(Hi, pts))
@@ -92,7 +92,7 @@ def test_recovers_known_homography():
 
 
 def test_matches_numpy_reference():
-    """Aynı sistemi np.linalg.solve ile çözüp karşılaştır."""
+    """Aynı sistemi np.linalg.solve ile çözüp sonuçları karşılaştırır."""
     rs = np.random.RandomState(2)
     tc = Hm.target_corners()
     for _ in range(50):
@@ -123,9 +123,9 @@ def test_invert():
 
 
 def test_homography_preserves_lines_not_parallels():
-    """Doğrusal noktalar doğrusal kalır (homografinin tanımı); paralel çizgiler eğik çekimde paralel kalmaz."""
-    quad = np.array([[200, 100], [700, 100], [900, 1100], [0, 1100]], float)   # yamuk (üst dar)
-    H = Hm.compute_homography(Hm.target_corners(), quad)                        # düz -> foto
+    """Doğru üstündeki noktalar doğru üstünde kalır (homografinin tanımı); paralel çizgiler eğik çekimde paralel kalmaz."""
+    quad = np.array([[200, 100], [700, 100], [900, 1100], [0, 1100]], float)   # yamuk (üstü dar)
+    H = Hm.compute_homography(Hm.target_corners(), quad)                        # düz sayfadan fotoğrafa
     p = np.array([[0, 0], [300, 400], [600, 800]], float)                       # düz bir doğru üzerinde
     q = Hm.apply_homography(H, p)
     cross = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[1, 1] - q[0, 1]) * (q[2, 0] - q[0, 0])
@@ -158,20 +158,20 @@ def test_bad_shape_raises():
 def test_convex_quad_check():
     quad = np.array([[100, 100], [800, 120], [780, 1000], [90, 980]], float)
     assert Hm.is_convex_quad(quad)
-    assert Hm.is_convex_quad(quad[::-1])                                       # ters yön de geçerli çokgen
+    assert Hm.is_convex_quad(quad[::-1])                                       # ters yön de geçerli bir çokgen
     assert not Hm.is_convex_quad(quad[[0, 2, 1, 3]])                           # çapraz sıra
     concave = np.array([[0, 0], [10, 0], [2, 2], [0, 10]], float)              # içe çökük
     assert not Hm.is_convex_quad(concave)
 
 
 def test_corner_order_rotation_rotates_page():
-    """Köşe sırası 1 kaydırılırsa H yine geçerli ama sayfa 90° dönmüş çıkar: reprojection hatası bunu YAKALAMAZ,
-    bu yüzden köşe sırası ayrıca doğrulanmalı (README/INTERFACE'te TL,TR,BR,BL sözleşmesi)."""
+    """Köşe sırası 1 kaydırılırsa H yine geçerli çıkıyor ama sayfa 90° dönmüş oluyor. Reprojection hatası bunu yakalamıyor,
+    o yüzden köşe sırasını ayrıca doğrulamak gerekiyor (köşe sırası her yerde TL, TR, BR, BL)."""
     quad = np.array([[100, 100], [800, 120], [780, 1000], [90, 980]], float)
     tc = Hm.target_corners()
     H0 = Hm.compute_homography(quad, tc)
     H1 = Hm.compute_homography(np.roll(quad, -1, axis=0), tc)
-    assert Hm.reprojection_error(H1, np.roll(quad, -1, axis=0), tc).max() < 1e-8   # hata yok görünüyor
+    assert Hm.reprojection_error(H1, np.roll(quad, -1, axis=0), tc).max() < 1e-8   # hata yokmuş gibi görünüyor
     assert np.abs(Hm.apply_homography(H0, quad[0]) - Hm.apply_homography(H1, quad[0])).max() > 100
 
 

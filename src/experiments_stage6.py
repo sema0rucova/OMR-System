@@ -1,15 +1,15 @@
-"""Aşama 6 deneyleri (#22 bilinear interpolasyon): en yakın komşu / bilinear / ön küçültme karşılaştırması.
+"""Bilinear interpolasyon deneyleri: en yakın komşu, bilinear ve ön küçültme karşılaştırması.
 
 Çalıştırma (proje klasöründen):  python -m src.experiments_stage6      (~1-2 dk)
 Çıktılar: outputs/stage6_*.csv, outputs/stage6_fig*.png (altyazılı), outputs/stage6_results.md
 
 İki deney:
-  A) SENTETİK, GERÇEK REFERANSLI: kusursuz düz şablon (data/template_filled.png) bilinen homografiyle "fotoğrafa" çevrilir
-     (kamera piksel alanını taklit eden alt örneklemeyle), sonra köşeler bilinerek geri düzleştirilir ve şablonla karşılaştırılır.
-  B) GERÇEK FOTOĞRAFLAR (14): gerçek referans yok; referans = 4x4 alt örnekli (piksel alanı ortalaması) bilinear warp.
-     Köşeler Aşama 2 kenar haritasından kaba bulunur (YALNIZCA demo; Roujina'nın #14–#16'sının yerine geçmez) —
-     burada köşe doğruluğu değil, ÖRNEKLEME yöntemlerinin farkı ölçülür.
-Warp kodu src/warp.py'den gelir (elle yazıldı). scipy kullanılmaz. matplotlib yalnızca çizim, PIL yalnızca dosya okuma içindir.
+  A) Sentetik, gerçek referanslı: kusursuz düz şablonu (data/template_filled.png) bilinen bir homografiyle "fotoğrafa" çeviriyoruz
+     (kameranın piksel alanını taklit eden alt örneklemeyle), sonra köşeleri bilerek geri düzleştirip şablonla karşılaştırıyoruz.
+  B) Gerçek fotoğraflar (14): gerçek bir referans yok, referans olarak 4x4 alt örnekli (piksel alanı ortalaması) bilinear warp kullanıyoruz.
+     Köşeleri kenar haritasından kabaca buluyoruz (sadece demo, gerçek köşe bulucunun yerini tutmuyor);
+     burada köşe doğruluğunu değil, örnekleme yöntemleri arasındaki farkı ölçüyoruz.
+Warp kodu src/warp.py'den geliyor (elle yazdık). scipy yok. matplotlib sadece çizim, PIL sadece dosya okuma için.
 """
 import csv
 import glob
@@ -36,9 +36,7 @@ BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 INK, MUTED = "#191919", "#666666"
 
 
-# --------------------------------------------------------------------------
-# Ölçütler
-# --------------------------------------------------------------------------
+# --- Ölçütler ---
 def mae(a, b):
     return float(np.abs(a - b).mean())
 
@@ -49,7 +47,7 @@ def psnr(a, b):
 
 
 def box_blur(a, k=3):
-    """k x k ortalama süzgeç (kenar kopyalamalı) — yalnızca TANI için: keskin şablonu kameranın ~1 piksellik yumuşatmasına yaklaştırır."""
+    """k x k ortalama süzgeci (kenarları kopyalayarak). Sadece teşhis için: keskin şablonu kameranın yaklaşık 1 piksellik yumuşatmasına yaklaştırıyor."""
     p = np.pad(a, k // 2, mode="edge"); o = np.zeros_like(a, dtype=np.float64)
     for dy in range(k):
         for dx in range(k):
@@ -58,7 +56,7 @@ def box_blur(a, k=3):
 
 
 def sharpness(a):
-    """Ortalama Sobel gradyan büyüklüğü (Aşama 2 kodu): yüksek = keskin, düşük = yumuşak."""
+    """Ortalama Sobel gradyan büyüklüğü (kendi kenar kodumuzla): yüksekse keskin, düşükse yumuşak."""
     from . import edges as E
     gx, gy = E.sobel_gradients(a)
     return float(np.hypot(gx, gy).mean())
@@ -68,7 +66,7 @@ _B = bubble_centers()
 
 
 def bubble_means(flat, frac=0.6):
-    """Her baloncuğun merkez diskindeki (yarıçap = frac·R) ortalama gri değeri: sonraki aşamanın (doluluk ölçümü) özelliği."""
+    """Her baloncuğun merkez diskindeki (yarıçap = frac·R) ortalama gri değer; sonraki adımın (doluluk ölçümü) bakacağı özellik bu."""
     r = C.BUBBLE_R * frac
     ri = int(math.ceil(r)) + 1
     yy, xx = np.mgrid[-ri:ri + 1, -ri:ri + 1]
@@ -85,14 +83,12 @@ def bubble_mae(a, b):
     return float(np.abs(bubble_means(a) - bubble_means(b)).mean())
 
 
-# --------------------------------------------------------------------------
-# Deney A: sentetik, gerçek referanslı
-# --------------------------------------------------------------------------
+# --- Deney A: sentetik, gerçek referanslı ---
 def render_photo(template, quad, pw, ph, ss, chunk_rows=128):
-    """Şablonu bilinen bir homografiyle 'fotoğraf'a çevirir: her foto pikseli ss x ss alt örnekle alınıp ortalanır
-    (kamera sensörünün piksel alanını ortalamasını taklit eder). Şablon dışı = beyaz kâğıt (255).
-    Kâğıt köşeleri: quad (foto) <-> a4_paper_corners_in_sheet (şablon)."""
-    H = Hm.compute_homography(quad, PAPER)                           # foto -> şablon
+    """Şablonu bilinen bir homografiyle "fotoğraf"a çevirir: her fotoğraf pikselini ss x ss alt örnekle alıp ortalıyoruz
+    (kamera sensörünün piksel alanını ortalamasını taklit ediyor). Şablonun dışı beyaz kâğıt (255).
+    Kâğıt köşeleri: quad (fotoğraf) <-> a4_paper_corners_in_sheet (şablon)."""
+    H = Hm.compute_homography(quad, PAPER)                           # fotoğraftan şablona
     offs = (np.arange(ss) + 0.5) / ss - 0.5
     photo = np.zeros((ph, pw))
     gx = np.arange(pw, dtype=np.float64)
@@ -129,11 +125,9 @@ def exp_synthetic():
     return rows, template
 
 
-# --------------------------------------------------------------------------
-# Deney B: gerçek fotoğraflar, referans = 4x4 alt örnekli bilinear
-# --------------------------------------------------------------------------
+# --- Deney B: gerçek fotoğraflar, referans = 4x4 alt örnekli bilinear ---
 def native_corners(path):
-    """Kaba köşeler küçültülmüş (<=640 px) görüntüde bulunur; yerel çözünürlüğe geri ölçeklenir (blok merkezi düzeltmesiyle)."""
+    """Kaba köşeleri küçültülmüş (en fazla 640 px) görüntüde buluyoruz, sonra yerel çözünürlüğe geri ölçekliyoruz (blok merkezi düzeltmesiyle)."""
     native = P.load_gray(path)
     k = max(1, math.ceil(max(native.shape) / 640))
     small = load_small(path)
@@ -162,9 +156,7 @@ def exp_real(photos):
     return rows, store
 
 
-# ==========================================================================
-# Şekiller
-# ==========================================================================
+# --- Şekiller ---
 def save(fig, name, cap):
     fig.text(0.5, 0.0, cap, ha="center", va="top", fontsize=8, color=INK, wrap=True)
     fig.savefig(f"{OUT}/{name}", dpi=130, bbox_inches="tight")
@@ -191,17 +183,17 @@ def fig2_zoom(store, name="sheetA_flat"):
     s = store[name]
     sl = (slice(255, 395), slice(150, 440))
     ref = s["ref"]
-    cols = [("en yakın komşu", s["res"]["nearest"]), ("bilinear", s["res"]["bilinear"]),
-            ("bilinear + ön küçültme", s["res"]["bilinear + ön küçültme"]), ("referans (4×4 alt örnek)", ref)]
+    cols = [("nearest neighbour", s["res"]["nearest"]), ("bilinear", s["res"]["bilinear"]),
+            ("bilinear + prefilter", s["res"]["bilinear + ön küçültme"]), ("reference (4×4 supersampling)", ref)]
     fig, axs = plt.subplots(2, 4, figsize=(15, 4.4))
     for j, (t, im) in enumerate(cols):
         axs[0, j].imshow(im[sl], cmap="gray", vmin=0, vmax=255, interpolation="nearest")
         axs[0, j].set_title(f"{t}\nMAE={mae(im, ref):.2f}", fontsize=9, color=INK); axs[0, j].axis("off")
         axs[1, j].imshow(np.abs(im - ref)[sl], cmap="Blues", vmin=0, vmax=60, interpolation="nearest"); axs[1, j].axis("off")
-        axs[1, j].set_title("|fark| (açık=0, koyu=60+)", fontsize=8, color=MUTED)
+        axs[1, j].set_title("|difference| (light=0, dark=60+)", fontsize=8, color=MUTED)
     save(fig, "stage6_fig2_interp_zoom.png",
-         f"Şekil 2. Örnekleme yöntemlerinin yakın görünümü ({name}, 3024×4032 orijinal; 2 baloncuk satırı). Alt satır: referanstan mutlak fark. "
-         "En yakın komşu halkaları tırtıklı ve kayık bırakır; bilinear daha düzgün; büyük fotoğrafta ön küçültme (blok ortalama) örtüşmeyi azaltır ve referansa en yakın sonucu verir.")
+         f"Figure 2. Close-up of the sampling methods ({name}, 3024×4032 original; 2 bubble rows). Bottom row: absolute difference from the reference. "
+         "Nearest neighbour leaves the rings jagged and shifted; bilinear is smoother; on a large photograph the prefilter (block average) reduces aliasing and gives the result closest to the reference.")
 
 
 def grouped_bars(ax, groups, series, colors, ylabel, fmt="{:.2f}"):

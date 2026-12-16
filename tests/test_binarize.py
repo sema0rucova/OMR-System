@@ -1,4 +1,4 @@
-"""İkilileştirme testleri (#24). Çalıştırma: python -m tests.test_binarize"""
+"""İkilileştirme testleri. Çalıştırma: python -m tests.test_binarize"""
 import numpy as np
 
 from src import binarize as B
@@ -23,7 +23,7 @@ def test_otsu_bimodal_separates_exactly():
 
 
 def _otsu_bruteforce(vals):
-    """Referans: sınıf-içi varyans toplamını (ω0σ0²+ω1σ1²) en küçük yapan eşik; doğrudan tanımdan, döngüyle."""
+    """Referans hesap: sınıf içi varyans toplamını (ω0σ0²+ω1σ1²) en küçük yapan eşik. Doğrudan tanımdan, döngüyle buluyoruz."""
     best, best_k = None, None
     for k in range(255):
         a, b = vals[vals <= k], vals[vals > k]
@@ -58,8 +58,8 @@ def test_otsu_mask_ignores_masked_out_pixels():
     full = B.otsu_threshold(img)
     mask = np.zeros_like(img, bool); mask[5:35, 5:35] = True
     roi = B.otsu_threshold(img, mask)
-    assert full <= 1.0 and B.threshold_fixed(img, full)[15, 15] == 0     # maskesiz: çerçeve baskın, işaret kaçar
-    assert roi == 121.0 and B.threshold_fixed(img, roi)[15, 15] == 1      # maskeli: işaret yakalanır
+    assert full <= 1.0 and B.threshold_fixed(img, full)[15, 15] == 0     # maskesiz: çerçeve baskın geliyor, işaret kaçıyor
+    assert roi == 121.0 and B.threshold_fixed(img, roi)[15, 15] == 1      # maskeli: işaret yakalanıyor
 
 
 def test_integral_image_box_sum():
@@ -96,7 +96,7 @@ def test_local_mean_rejects_even_size():
 
 
 def test_adaptive_handles_illumination_gradient():
-    """Soldan sağa 230 -> 90 ışık eğimi + koyu noktalar (ışığın %50'si): sabit eşik kaçırır/taşar, yerel eşik tam yakalar."""
+    """Soldan sağa 230'dan 90'a inen bir ışık eğimi ve koyu noktalar (ışığın yüzde 50'si): sabit eşik kaçırıyor ya da taşıyor, yerel eşik tam yakalıyor."""
     H, W = 80, 200
     light = np.tile(np.linspace(230, 90, W), (H, 1))
     img = light.copy()
@@ -108,8 +108,8 @@ def test_adaptive_handles_illumination_gradient():
         want[y - 4:y + 5, x - 4:x + 5] = 1
     fixed = B.threshold_fixed(img, 128.0)
     adapt = B.adaptive_threshold(img, size=41, c=0.15)
-    assert (fixed != want).sum() > 500                         # sağ taraf tamamen 'koyu' sayılır
-    # kenarlarda pencere nokta yığınına/kenara değdiği için küçük sapma olabilir; nokta içi tam, arka plan ≥ %99 doğru
+    assert (fixed != want).sum() > 500                         # sağ taraf tamamen "koyu" sayılıyor
+    # kenarlarda pencere nokta yığınına ya da kenara değdiği için küçük sapma olabilir; nokta içi tam, arka plan en az yüzde 99 doğru
     assert adapt[want == 1].mean() > 0.95 and adapt[want == 0].mean() < 0.01
 
 

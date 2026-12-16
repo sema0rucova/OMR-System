@@ -1,4 +1,4 @@
-"""Tüm testleri çalıştırır:  python -m tests.run_all   (pytest gerekmez; ~1-2 dk)"""
+"""Bütün testleri çalıştırır:  python -m tests.run_all   (pytest gerekmiyor, 1-2 dk sürüyor)"""
 import importlib
 import pkgutil
 import sys
@@ -18,7 +18,7 @@ def main():
                 try:
                     v()
                     n += 1
-                except Exception as e:                       # noqa: BLE001 - hangi testin kırıldığını yazmak için
+                except Exception as e:                       # noqa: BLE001 - hangi testin kırıldığını yazabilmek için
                     failed.append(f"{m}.{k}: {type(e).__name__}: {e}")
         total += n
         print(f"{m:20s} {n} geçti")

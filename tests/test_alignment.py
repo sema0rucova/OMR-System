@@ -1,4 +1,4 @@
-"""Hizalama kontrolü testleri (görev #23). Çalıştırma: python -m tests.test_alignment"""
+"""Hizalama kontrolü testleri. Çalıştırma: python -m tests.test_alignment"""
 import os
 import tempfile
 
@@ -16,7 +16,7 @@ CEN = A.all_bubble_centers()
 
 
 def shifted(img, dx, dy):
-    """Görüntüyü (dx,dy) kaydır: yeni(x,y) = eski(x-dx, y-dy) (bilinear, alt piksel). Baloncuk dx,dy kadar kayar."""
+    """Görüntüyü (dx,dy) kadar kaydırır: yeni(x,y) = eski(x-dx, y-dy) (bilinear, piksel altı). Baloncuk dx,dy kadar kayıyor."""
     h, w = img.shape
     gx, gy = np.meshgrid(np.arange(w, dtype=np.float64), np.arange(h, dtype=np.float64))
     return W.bilinear_sample(img, gx - dx, gy - dy, fill=255.0)
@@ -35,7 +35,7 @@ def test_identical_image_zero_offset():
 def test_filled_template_still_aligned():
     """Dolu işaretler (iç kısım) halka eşleşmesini bozmamalı."""
     off, ncc, _ = A.bubble_offsets(FILLED, BLANK)
-    assert np.abs(off).max() < 0.2 and ncc.min() > 0.5      # dolgu halka maskesinin iç kenarına taşar: güven düşer, konum bozulmaz
+    assert np.abs(off).max() < 0.2 and ncc.min() > 0.5      # dolgu halka maskesinin iç kenarına taşıyor: güven düşüyor ama konum bozulmuyor
 
 
 def test_integer_shift_recovered_exactly():
@@ -57,7 +57,7 @@ def test_shift_beyond_search_flagged_not_trusted():
 
 
 def test_non_integer_expected_centers():
-    """Beklenen merkez tam sayı değilse: görüntü şablonla aynı, beklenen +0.4 -> gerçek kayma -0.4 olarak ölçülmeli."""
+    """Beklenen merkez tam sayı değilse: görüntü şablonla aynı, beklenen +0.4 ise gerçek kayma -0.4 olarak ölçülmeli."""
     off, _, _ = A.bubble_offsets(BLANK, BLANK, centers=CEN + np.array([0.4, -0.3]))
     assert abs(np.median(off[:, 0]) + 0.4) < 0.1 and abs(np.median(off[:, 1]) - 0.3) < 0.1, np.median(off, axis=0)
 
@@ -95,17 +95,17 @@ def test_affine_fit_recovers_linear_field():
 
 
 def test_perspective_corner_error_matches_ground_truth():
-    """Uçtan uca: bilinen homografiyle foto üret, köşelere 4 px hata ekle, düzleştir; ölçülen kayma = hesaplanan gerçek kayma."""
+    """Baştan sona: bilinen homografiyle fotoğraf üret, köşelere 4 px hata ekle, düzleştir; ölçülen kayma hesaplanan gerçek kaymaya eşit olmalı."""
     quad = np.array([[190, 150], [770, 170], [850, 1130], [100, 1110]], float)
     paper = Hm.a4_paper_corners_in_sheet()
-    H = Hm.compute_homography(quad, paper)                           # foto -> şablon
+    H = Hm.compute_homography(quad, paper)                           # fotoğraftan şablona
     gx, gy = np.meshgrid(np.arange(960, dtype=np.float64), np.arange(1280, dtype=np.float64))
     q = Hm.apply_homography(H, np.c_[gx.ravel(), gy.ravel()])
     photo = W.bilinear_sample(FILLED, q[:, 0].reshape(gx.shape), q[:, 1].reshape(gx.shape), fill=255.0)
     delta = np.array([[3, -2], [-2, 3], [4, 1], [-3, -3]], float)
     flat = W.warp_perspective(photo, quad + delta, prefilter=None)
     Hd = Hm.compute_homography(quad + delta, paper)
-    # flat(x) = photo(Hd^-1 x) şablonda H·Hd^-1·x'i gösterir -> şablon konumu b görüntüde x = Hd·H^-1·b'de görünür
+    # flat(x) = photo(Hd^-1 x) şablonda H·Hd^-1·x'i gösteriyor, yani şablon konumu b görüntüde x = Hd·H^-1·b noktasında görünüyor
     Hinv = Hm.invert_homography(H)
     true_pos = Hm.apply_homography(Hd, Hm.apply_homography(Hinv, CEN))
     true_off = true_pos - CEN

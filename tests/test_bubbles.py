@@ -1,4 +1,4 @@
-"""Baloncuk ROI / doluluk / karar kuralı testleri (#25–#27). Çalıştırma: python -m tests.test_bubbles"""
+"""Baloncuk ölçüm alanı, doluluk ve karar kuralı testleri. Çalıştırma: python -m tests.test_bubbles"""
 import numpy as np
 
 from src import binarize as B
@@ -20,7 +20,7 @@ def test_roi_center_matches_config_and_radius():
 
 
 def test_roi_never_overlaps_neighbors_or_ring():
-    """Ölçüm diski halkanın (iç kenar ≈ R-2) içinde ve komşu baloncuğa değmiyor."""
+    """Ölçüm diski halkanın içinde kalıyor (iç kenar yaklaşık R-2) ve komşu baloncuğa değmiyor."""
     r = C.FILL_DISC_FRAC * C.BUBBLE_R
     assert r < C.BUBBLE_R - 2 - 1 and C.OPT_STEP > 2 * C.BUBBLE_R + 2 and C.ROW_STEP > 2 * C.BUBBLE_R + 2
 
@@ -47,17 +47,17 @@ def test_fill_ratio_empty_full_half():
     img[:] = 1
     assert Bu.fill_ratio(img, 30, 30, 7.2) == 1.0
     half = np.zeros((60, 60), np.uint8); half[:, :30] = 1          # sol yarı dolu (x<30)
-    assert abs(Bu.fill_ratio(half, 30, 30, 7.2) - 0.5) < 0.12      # merkez sütunu (x=30) boş: ≈ yarım
+    assert abs(Bu.fill_ratio(half, 30, 30, 7.2) - 0.5) < 0.12      # merkez sütunu (x=30) boş, yani oran yaklaşık yarım
 
 
 def test_fill_ratio_handles_image_border():
     img = np.ones((20, 20), np.uint8)
-    assert Bu.fill_ratio(img, 1, 1, 7.2) == 1.0                    # taşan kısım sayılmaz
+    assert Bu.fill_ratio(img, 1, 1, 7.2) == 1.0                    # taşan kısım sayılmıyor
     assert Bu.fill_ratio(img, -50, -50, 7.2) == 0.0                # tamamen dışarıda
 
 
 def test_blank_template_has_zero_fill_everywhere():
-    """Boş şablonda halka ve rakamlar ölçüm diskinin dışında: tüm oranlar 0."""
+    """Boş şablonda halka ve rakamlar ölçüm diskinin dışında kalıyor, yani tüm oranlar 0 olmalı."""
     binary = B.threshold_fixed(_gray(None), 128.0)
     assert Bu.fill_matrix(binary).max() == 0.0
 
@@ -88,14 +88,14 @@ def test_decide_cases():
 def test_decide_threshold_is_inclusive_and_rel_rule():
     assert Bu.decide([0, .45, 0, 0, 0], t_fill=0.45) == ("B", Bu.SINGLE)
     assert Bu.decide([0, .4499, 0, 0, 0], t_fill=0.45) == ("", Bu.BLANK)
-    # leke: 0.95 ve 0.5 -> 0.5 < 0.7*0.95 -> tek cevap; 0.95 ve 0.7 -> çoklu
+    # leke durumu: 0.95 ve 0.5 için 0.5 < 0.7*0.95 olduğundan tek cevap; 0.95 ve 0.7 için çoklu
     assert Bu.decide([0.95, 0.5, 0, 0, 0], t_fill=0.45, rel=0.7) == ("A", Bu.SINGLE)
     assert Bu.decide([0.95, 0.7, 0, 0, 0], t_fill=0.45, rel=0.7) == ("AB", Bu.MULTIPLE)
     assert Bu.decide([0.95, 0.5, 0, 0, 0], t_fill=0.45, rel=0.4) == ("AB", Bu.MULTIPLE)
 
 
 def test_decide_half_filled_single():
-    """Yarım dolu tek şık (E dosyasındaki zor vaka): eşiğin üstündeyse tek cevap."""
+    """Yarım dolu tek şık (E sayfasındaki zor vaka): eşiğin üstündeyse tek cevap sayılmalı."""
     assert Bu.decide([0.05, 0, 0.55, 0.02, 0], t_fill=0.45) == ("C", Bu.SINGLE)
 
 
@@ -105,7 +105,7 @@ def test_answer_area_mask_covers_all_bubbles_not_frame():
         for o in range(len(C.OPTIONS)):
             x, y = C.bubble_center(q, o)
             assert m[int(y) - C.BUBBLE_R:int(y) + C.BUBBLE_R + 1, int(x) - C.BUBBLE_R:int(x) + C.BUBBLE_R + 1].all()
-    assert not m[:, :8].any() and not m[:200].any()                # kalın çerçeve ve başlık dışarıda
+    assert not m[:, :8].any() and not m[:200].any()                # kalın çerçeve ve başlık dışarıda kalıyor
 
 
 if __name__ == "__main__":

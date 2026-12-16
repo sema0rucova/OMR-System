@@ -1,15 +1,15 @@
-"""Aşama 3 · Kontur ve geometri araçları (görevler #14, #15).
+"""Kontur ve geometri araçları.
 
-Kenar haritasından (Aşama 2) "kâğıdın dış çizgisi"ne giden yol:
-    1) bağlantılı bileşenler  -> birbirine değen kenar pikselleri tek parça sayılır
-    2) en büyük parça         -> kâğıdın dış çerçevesi (içindeki yazılar/baloncuklar ayrı küçük parçalardır)
-    3) dışbükey zarf (hull)   -> parçayı saran en küçük dışbükey çokgen
-    4) en büyük dörtgen       -> zarfın köşelerinden alan olarak en büyük 4'lü
+Kenar haritasından "kâğıdın dış çizgisi"ne şu adımlarla gidiyoruz:
+    1) bağlantılı bileşenler -> birbirine değen kenar pikselleri tek parça sayılıyor
+    2) en büyük parça        -> kâğıdın dış çerçevesi (yazılar ve baloncuklar küçük ayrı parçalar)
+    3) dışbükey zarf (hull)  -> parçayı saran en küçük dışbükey çokgen
+    4) en büyük dörtgen      -> zarfın köşeleri arasından alanı en büyük olan 4'lü
 
-Hepsi NumPy ve düz Python ile yazıldı: cv2.findContours, cv2.convexHull, cv2.approxPolyDP, scipy.ndimage.label KULLANILMADI
-(bunlar yalnızca testlerde bağımsız doğrulama için kullanılır).
+Hepsi NumPy ve düz Python ile yazıldı (cv2.findContours, cv2.convexHull, cv2.approxPolyDP
+ve scipy.ndimage.label yok). Bunları sadece testlerde, sonucumuzu kontrol etmek için kullanıyoruz.
 
-Koordinat sözleşmesi: nokta = (x=sütun, y=satır).
+Nokta her yerde (x=sütun, y=satır) şeklinde.
 """
 import numpy as np
 
@@ -17,17 +17,16 @@ _N8 = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 _N4 = [(-1, 0), (0, -1), (0, 1), (1, 0)]
 
 
-# --------------------------------------------------------------------------
-# #14  Bağlantılı bileşenler
-# --------------------------------------------------------------------------
+# --- Bağlantılı bileşenler ---
 def label_components(binary, connectivity=8):
     """İkili görüntüde (1 = ön plan) bağlantılı bileşenleri etiketler.
 
-    Yalnızca ön plan piksellerini gezen genişlik öncelikli arama (BFS). Her ön plan pikselinden bir kez geçilir:
-    O(ön plan piksel sayısı). Kenar haritasında ön plan çok azdır (genelde %1–3), bu yüzden hızlıdır.
+    Sadece ön plan piksellerini gezen bir genişlik öncelikli arama (BFS) yapıyoruz. Her ön plan pikseline
+    bir kez uğradığımız için süre ön plan piksel sayısıyla orantılı; kenar haritasında ön plan zaten çok az
+    (genelde %1-3), o yüzden hızlı.
 
-    connectivity = 8: çapraz komşular da "değiyor" sayılır (ince, 1 piksel kalınlığında çizgiler için gerekli;
-    4'lü komşulukta çapraz giden bir kenar parçalara bölünür).
+    connectivity = 8: çapraz komşular da "değiyor" sayılıyor. 1 piksel kalınlığındaki çizgiler için şart,
+    4'lü komşulukta çapraz giden bir kenar parçalara bölünüyor.
 
     Döndürür: (labels, n) — labels: int32 (H,W), 0 = arka plan, 1..n = bileşenler.
     """
@@ -54,7 +53,7 @@ def label_components(binary, connectivity=8):
 
 
 def component_sizes(labels, n):
-    """Her bileşenin piksel sayısı: dizi uzunluğu n+1, [0] = arka plan."""
+    """Her bileşenin piksel sayısı (dizi n+1 uzunluğunda, [0] arka plan)."""
     return np.bincount(labels.ravel(), minlength=n + 1)
 
 
@@ -73,9 +72,7 @@ def largest_components(labels, n, count=3):
     return [int(i) + 1 for i in order]
 
 
-# --------------------------------------------------------------------------
-# Dışbükey zarf (Andrew'un monoton zincir algoritması)
-# --------------------------------------------------------------------------
+# --- Dışbükey zarf (Andrew'un monoton zincir algoritması) ---
 def _cross(o, a, b):
     """(a-o) x (b-o): >0 ise o->a->b sola (matematik ekseninde saat yönünün tersine) döner."""
     return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -84,9 +81,9 @@ def _cross(o, a, b):
 def convex_hull(points):
     """Noktaların dışbükey zarfı: köşeler, (M,2), saat yönünün tersine (y yukarı eksende).
 
-    Andrew'un monoton zinciri: noktaları (x, y) sırala; alt ve üst zinciri kur, her yeni noktada
-    "sağa dönen" (cross <= 0) son noktayı at. Doğrusal (üç nokta aynı doğru üstünde) noktalar atılır.
-    O(N log N). Görüntü ekseninde (y aşağı) aynı sıra ekranda saat yönü görünür.
+    Andrew'un monoton zinciri: noktaları (x, y) sırasına diziyoruz, alt ve üst zinciri kuruyoruz ve her
+    yeni noktada "sağa dönen" (cross <= 0) son noktayı atıyoruz. Aynı doğru üstündeki noktalar da gidiyor.
+    N log N sürede çalışır. Görüntüde y aşağı olduğu için aynı sıra ekranda saat yönü gibi görünür.
     """
     pts = sorted(set(map(tuple, np.asarray(points, dtype=np.float64).tolist())))
     if len(pts) <= 2:
@@ -111,18 +108,16 @@ def polygon_area(poly):
     return 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))
 
 
-# --------------------------------------------------------------------------
-# #15  Zarfın içinden en büyük dörtgen
-# --------------------------------------------------------------------------
+# --- Zarfın içinden en büyük dörtgen ---
 def best_quadrilateral(hull):
     """Dışbükey zarfın köşelerinden alanı en büyük 4 köşeyi seçer. Döndürür: (4,2), zarf sırasıyla.
 
-    Neden "en büyük alan"? Kâğıt dörtgendir; zarfın fazladan köşeleri (yuvarlak köşe, gürültü, gölge çıkıntısı)
-    kâğıdın 4 gerçek köşesinden çok daha az alan katar. Alanı en büyük 4'lü gerçek köşeleri seçer.
+    Neden en büyük alan? Kâğıt bir dörtgen; zarfın fazladan köşeleri (yuvarlak köşe, gürültü, gölge çıkıntısı)
+    kâğıdın 4 gerçek köşesine göre çok az alan katıyor. Alanı en büyük 4'lü doğal olarak gerçek köşeleri seçiyor.
 
-    Yöntem: köşegen (i, k) sabitlenir; dışbükey çokgende köşegenin iki yanındaki en uzak köşeler (j, l)
-    bağımsız seçilebilir, çünkü dörtgenin alanı = iki üçgenin alanı toplamı. Her köşegen için iki
-    vektörlü maksimum: toplam O(M^2) köşegen x O(M) = O(M^3) (M = zarf köşe sayısı, genelde < 200).
+    Yöntem: bir köşegen (i, k) sabitliyoruz. Dışbükey çokgende köşegenin iki yanındaki en uzak köşeleri (j, l)
+    birbirinden bağımsız seçebiliriz, çünkü dörtgenin alanı iki üçgenin alanı toplamı. Toplam maliyet
+    O(M^3), M zarfın köşe sayısı (genelde 200'den az).
     """
     h = np.asarray(hull, dtype=np.float64)
     m = len(h)
@@ -156,14 +151,14 @@ def best_quadrilateral(hull):
 def order_corners(quad):
     """Dörtgenin köşelerini TL, TR, BR, BL sırasına koyar (görüntü ekseni: x sağa, y aşağı).
 
-    Önce ekranda saat yönüne çevir (işaretli alan, y aşağı eksende pozitif = saat yönü), sonra TL = x+y'si en küçük köşe
-    olacak şekilde başlat. (Kâğıdın hangi ucunun "üst" olduğu köşe noktalarından anlaşılamaz; yan/ters tutulmuş
-    kâğıt `paper.py` içindeki şablon karşılaştırmasıyla ayrıca denenir.)
+    Önce ekranda saat yönüne çeviriyoruz (y aşağı eksende işaretli alan pozitifse saat yönü), sonra x+y'si en küçük
+    köşeyi TL yapıp oradan başlıyoruz. Kâğıdın hangi ucunun "üst" olduğu sadece köşelerden anlaşılmıyor; yan ya da
+    ters tutulmuş kâğıdı paper.py'deki şablon karşılaştırması ayrıca deniyor.
     """
     q = np.asarray(quad, dtype=np.float64)
     if len(q) != 4:
         raise ValueError("4 corners needed")
-    # Ekranda (y aşağı) saat yönü: shoelace değeri POZİTİF çıkar (y ekseni ters olduğu için)
+    # Ekranda (y aşağı) saat yönünde shoelace değeri pozitif çıkıyor, çünkü y ekseni ters
     if polygon_area(q) < 0:
         q = q[::-1]
     start = int(np.argmin(q[:, 0] + q[:, 1]))
@@ -171,15 +166,13 @@ def order_corners(quad):
     return q
 
 
-# --------------------------------------------------------------------------
-# Doğru uydurma (köşeleri inceltmek için)
-# --------------------------------------------------------------------------
+# --- Doğru uydurma (köşeleri inceltmek için) ---
 def fit_line(points):
     """Noktalara en küçük kareler (toplam dik uzaklık, TLS) doğrusu uydurur.
 
-    Döndürür: (n, c) — doğru:  n · p = c,  n birim normal. Yön, kovaryans matrisinin
-    büyük özvektörüdür; 2x2 için kapalı biçim: açı = 0.5 · atan2(2 sxy, sxx − syy).
-    (np.polyfit y=ax+b düşey doğrularda patlar; TLS her yönde çalışır.)
+    Döndürür: (n, c), yani doğru n · p = c ve n birim normal. Doğrunun yönü kovaryans matrisinin
+    büyük özvektörü; 2x2 için kapalı formül: açı = 0.5 · atan2(2 sxy, sxx − syy).
+    (np.polyfit y=ax+b ile çalıştığı için düşey doğrularda patlar, TLS her yönde çalışır.)
     """
     p = np.asarray(points, dtype=np.float64)
     if len(p) < 2:
@@ -193,7 +186,7 @@ def fit_line(points):
 
 
 def fit_line_robust(points, tol=2.0, iters=4):
-    """Aykırı noktalara dayanıklı doğru: uydur, `tol` pikselden uzak olanları at, yeniden uydur."""
+    """Aykırı noktalara dayanıklı doğru: bir kez uydur, `tol` pikselden uzak kalanları at, tekrar uydur."""
     p = np.asarray(points, dtype=np.float64)
     n, c = fit_line(p)
     for _ in range(iters):

@@ -1,7 +1,7 @@
 """Cevap kağıdı şablonunu (boş ve doldurulmuş örnek) üretir.
 
-Bu dosya sadece KAĞIDI ÇİZER; OMR hattının parçası değildir, bu yüzden PIL
-burada serbest. Okuma/işleme tarafında PIL sadece dosya okuma için kullanılacak.
+Bu dosya sadece kâğıdı çiziyor, OMR akışının parçası değil; o yüzden PIL'i burada
+rahatça kullanabiliyoruz. Okuma ve işleme tarafında PIL sadece dosya okumak için.
 
 Kullanım:  python -m src.make_template
 Çıktı:     data/template_blank.png, data/template_filled.png, data/answer_sheet.pdf
@@ -18,7 +18,7 @@ def draw_sheet(answers=None, name_filled=False):
     """answers: None (boş kağıt) veya 20 elemanlı liste ('A'..'E', None=boş, 'AB'=çift)."""
     img = Image.new("L", (C.WARP_W, C.WARP_H), 255)
     d = ImageDraw.Draw(img)
-    # kalın dış çerçeve (kontur bulma bu çerçeveyi hedefler)
+    # kalın dış çerçeve (kontur bulma bu çerçeveyi arıyor)
     d.rectangle([6, 6, C.WARP_W - 7, C.WARP_H - 7], outline=0, width=6)
 
     d.text((C.WARP_W // 2, 70), "CEVAP KAĞIDI", font=ImageFont.truetype(FONTB, 38), fill=0, anchor="mm")
@@ -37,7 +37,7 @@ def draw_sheet(answers=None, name_filled=False):
             cx, cy = C.bubble_center(q, o)
             r = C.BUBBLE_R
             d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=0, width=2)
-            if q < C.ROWS_PER_COL:   # harfleri sadece sütun başlığında göster
+            if q < C.ROWS_PER_COL:   # harfleri sadece sütunun başında göster
                 pass
             if q % C.ROWS_PER_COL == 0:
                 d.text((cx, cy - 30), letter, font=fh, fill=0, anchor="mm")
@@ -47,7 +47,7 @@ def draw_sheet(answers=None, name_filled=False):
 
 
 def sample_answers(seed=1):
-    """Doğru cevaplar + birkaç yanlış + 1 boş + 1 çift işaret içeren örnek öğrenci."""
+    """Örnek bir öğrenci: çoğu doğru, birkaç yanlış, bir boş ve bir çift işaretli soru var."""
     rnd = random.Random(seed)
     ans = list(C.ANSWER_KEY)
     wrong = rnd.sample(range(C.NUM_QUESTIONS), 5)
@@ -59,7 +59,7 @@ def sample_answers(seed=1):
 
 
 def a4_pdf(sheet, path, dpi=200, margin_mm=15):
-    """Kağıdı A4 sayfaya kenar boşluğuyla yerleştirir (yazıcı çerçeveyi kesmesin)."""
+    """Kâğıdı A4 sayfaya kenar boşluğuyla yerleştirir ki yazıcı çerçeveyi kesmesin."""
     pw, ph = int(8.27 * dpi), int(11.69 * dpi)
     m = int(margin_mm / 25.4 * dpi)
     w = pw - 2 * m

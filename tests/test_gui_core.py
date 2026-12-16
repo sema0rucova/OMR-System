@@ -1,4 +1,4 @@
-"""Arayüzün tkinter'sız kısmı (src/gui_core.py)."""
+"""Arayüzün tkinter'sız kısmının (src/gui_core.py) testleri."""
 import base64
 import io
 import os
@@ -15,7 +15,7 @@ NO_PAPER = os.path.join(GC.ROOT, "data", "demo", "no_paper.jpg")
 
 
 def test_parse_key_text():
-    assert GC.parse_key_text(" badceabdceebcadbacde ")[0] == list("BADCEABDCEEBCADBACDE")      # küçük harf, boşluk serbest
+    assert GC.parse_key_text(" badceabdceebcadbacde ")[0] == list("BADCEABDCEEBCADBACDE")      # küçük harf ve boşluk sorun değil
     assert GC.parse_key_text("ABC")[0] is None and "20" in GC.parse_key_text("ABC")[1]
     k, err = GC.parse_key_text("BADCEABDCEEBCADBACDX")
     assert k is None and "X" in err
@@ -35,8 +35,8 @@ def test_fit_png_keeps_aspect_and_limits():
     assert w <= 400 and h <= 400 and abs(w / h - 850 / 1100) < 0.02
     back = Image.open(io.BytesIO(base64.b64decode(b64)))
     assert back.size == (w, h)
-    assert GC.fit_png_base64(img, 1, 1)[1] == (1, 1)                         # çok küçük kutuda çökmez
-    assert GC.fit_png_base64(Image.new("L", (10, 10)), 1000, 1000)[1] == (20, 20)  # en çok 2x büyütme
+    assert GC.fit_png_base64(img, 1, 1)[1] == (1, 1)                         # çok küçük kutuda da çökmüyor
+    assert GC.fit_png_base64(Image.new("L", (10, 10)), 1000, 1000)[1] == (20, 20)  # en fazla 2 kat büyütüyor
 
 
 def test_analyze_success_and_failure():
@@ -47,7 +47,7 @@ def test_analyze_success_and_failure():
     assert d["sheet_img"].size == (850, 1100)
     bad = GC.analyze(NO_PAPER)
     assert not bad["ok"] and bad["title"] and bad["message"]
-    assert not GC.analyze(os.path.join(GC.ROOT, "README.md"))["ok"]            # görüntü olmayan dosya
+    assert not GC.analyze(os.path.join(GC.ROOT, "README.md"))["ok"]            # görüntü olmayan bir dosya
 
 
 def test_custom_key_changes_score():

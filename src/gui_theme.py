@@ -1,11 +1,11 @@
-"""Arayüz renk temaları (tkinter'sız; önizleme ve testlerde de kullanılabilir).
+"""Arayüz renk temaları (tkinter'sız, önizlemede ve testlerde de kullanılabiliyor).
 
-İki tema: "renkli" (açık, pastel hareketli balonlar; projeksiyonda/ekran paylaşımında rahat görünür) ve
-"kis" (açık mavi kış gökyüzü, yağan kar). İkisi de koyu zemin kullanmaz.
+İki tema var: "renkli" (açık renkli, pastel ve hareketli balonlar; projeksiyonda ya da ekran paylaşırken rahat görünüyor)
+ve "kis" (açık mavi kış gökyüzü, yağan kar). İkisinde de koyu zemin yok.
 """
 
 def mix(c1, c2, t):
-    """İki #RRGGBB rengi arasında doğrusal karışım."""
+    """İki #RRGGBB rengi arasında doğrusal bir karışım verir."""
     a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
     b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
     return "#%02x%02x%02x" % tuple(int(x + (y - x) * t) for x, y in zip(a, b))

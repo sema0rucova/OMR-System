@@ -1,11 +1,12 @@
-"""Düzleştirilmiş sayfanın şablonla hizasını ölçme ve kaydetme (görev #23).
+"""Düzleştirilmiş sayfanın şablonla ne kadar hizalı olduğunu ölçer ve düz görüntüyü kaydeder.
 
-Fikir: Düzleştirilmiş görüntüde her baloncuk halkası, şablondaki (config.bubble_center) yerinde olmalıdır.
-Her baloncuk için şablon halkası (template_blank.png'den) çevresinde ±search px kaydırılarak görüntüyle karşılaştırılır
-(normalleştirilmiş çapraz korelasyon, NCC); en iyi kayma = o baloncuğun gerçek konumu - beklenen konumu.
-Sonuç: 100 baloncuk için (dx, dy, güven) -> hizalama raporu (ortalama kayma, 'kullanılabilir' oranı, afin düzeltme kalanı).
+Fikir şu: düzleştirilmiş görüntüde her baloncuk halkası şablondaki yerinde (config.bubble_center) durmalı.
+Her baloncuk için şablon halkasını (template_blank.png'den) ±search piksel kaydırarak görüntüyle karşılaştırıyoruz
+(normalleştirilmiş çapraz korelasyon, NCC). En iyi kayma, o baloncuğun gerçek konumuyla beklenen konumu arasındaki fark.
+Sonuçta 100 baloncuk için (dx, dy, güven) çıkıyor ve bunlardan bir hizalama raporu yapıyoruz (ortalama kayma,
+"kullanılabilir" baloncuk oranı, afin düzeltmeden sonra kalan hata).
 
-Yalnızca NumPy ile elle yazıldı (cv2.matchTemplate vb. yok); PIL yalnızca dosya yazma içindir.
+Hepsi NumPy ile elle yazıldı (cv2.matchTemplate gibi hazır fonksiyon yok); PIL sadece dosya yazmak için.
 Yön: offset = (görüntüdeki gerçek konum) - (şablondaki konum), x = sütun, y = satır.
 """
 import math
@@ -18,24 +19,24 @@ from .homography import solve_linear
 
 
 def save_gray(img, path):
-    """float (0-255) gri görüntüyü 8 bit PNG olarak kaydeder (yuvarlayıp 0-255'e sıkıştırır). Sadece dosya yazma için PIL."""
+    """float (0-255) gri görüntüyü 8 bit PNG olarak kaydeder (yuvarlayıp 0-255'e sıkıştırıyoruz). PIL burada sadece dosya yazmak için."""
     a = np.clip(np.rint(np.asarray(img, dtype=np.float64)), 0, 255).astype(np.uint8)
     Image.fromarray(a, mode="L").save(path)
     return path
 
 
 def load_gray_png(path):
-    """Kaydedilmiş düz görüntüyü float64 (0-255) olarak okur."""
+    """Kaydedilmiş düz görüntüyü float64 (0-255) olarak geri okur."""
     return np.asarray(Image.open(path).convert("L"), dtype=np.float64)
 
 
 def all_bubble_centers():
-    """(100, 2) sıra: soru-major, şık-minor; (x, y) şablon koordinatı."""
+    """(100, 2) boyutunda, önce soruya sonra şıkka göre sıralı; (x, y) şablon koordinatı."""
     return np.array([C.bubble_center(q, o) for q in range(C.NUM_QUESTIONS) for o in range(len(C.OPTIONS))], dtype=np.float64)
 
 
 def ring_mask(r_in=None, r_out=None):
-    """Halka bölgesi maskesi (kare pencere içinde). İç kısım dışarıda bırakılır: dolu işaret ve rakamlar karşılaştırmayı bozmasın."""
+    """Halka bölgesinin maskesi (kare pencere içinde). İç kısmı dışarıda bırakıyoruz ki dolu işaret ve rakamlar karşılaştırmayı bozmasın."""
     r_in = C.BUBBLE_R - 4 if r_in is None else r_in
     r_out = C.BUBBLE_R + 5 if r_out is None else r_out
     P = int(math.ceil(r_out)) + 1
@@ -50,8 +51,8 @@ def bubble_offsets(flat, reference, centers=None, search=14):
     flat      : (1100, 850) düzleştirilmiş görüntü (float 0-255)
     reference : aynı boyutta şablon (template_blank: dolu işaret yok)
     centers   : (N,2) beklenen merkezler (varsayılan: 100 baloncuk)
-    search    : arama yarıçapı (px); kayma bunun dışındaysa bulunamaz (güven düşük/kenarda çıkar)
-    Döndürür: offsets (N,2) = (dx, dy) alt piksel; ncc (N,) en iyi korelasyon (-1..1); edge (N,) bool: tepe arama kenarında mı.
+    search    : arama yarıçapı (px); kayma bunun dışındaysa bulunamıyor (güven düşük ya da kenarda çıkıyor)
+    Döndürür: offsets (N,2) = (dx, dy) piksel altı hassasiyetle; ncc (N,) en iyi korelasyon (-1..1); edge (N,) bool: tepe arama penceresinin kenarında mı.
     """
     flat = np.asarray(flat, dtype=np.float64)
     reference = np.asarray(reference, dtype=np.float64)
@@ -62,14 +63,14 @@ def bubble_offsets(flat, reference, centers=None, search=14):
     ci = np.rint(centers).astype(int)
     S = int(search)
     H, W = flat.shape
-    big = np.full((N, 2 * (P + S) + 1, 2 * (P + S) + 1), np.nan)      # arama penceresi (kenar dışı NaN)
+    big = np.full((N, 2 * (P + S) + 1, 2 * (P + S) + 1), np.nan)      # arama penceresi (görüntü dışı NaN)
     for k, (cx, cy) in enumerate(ci):
         y0, y1, x0, x1 = cy - P - S, cy + P + S + 1, cx - P - S, cx + P + S + 1
         ys, xs = max(y0, 0), max(x0, 0)
         ye, xe = min(y1, H), min(x1, W)
         big[k, ys - y0:ye - y0, xs - x0:xe - x0] = flat[ys:ye, xs:xe]
-    big = np.nan_to_num(big, nan=255.0)                                 # görüntü dışı = beyaz
-    # şablon halkası (her baloncuk kendi çevresinden), maske içinde ortalaması çıkarılmış
+    big = np.nan_to_num(big, nan=255.0)                                 # görüntü dışını beyaz sayıyoruz
+    # şablon halkası (her baloncuk kendi çevresinden), maske içinde ortalaması çıkarılmış halde
     ref = np.zeros((N, 2 * P + 1, 2 * P + 1))
     for k, (cx, cy) in enumerate(ci):
         ref[k] = reference[cy - P:cy + P + 1, cx - P:cx + P + 1]
@@ -94,7 +95,7 @@ def bubble_offsets(flat, reference, centers=None, search=14):
     edge = (by == 0) | (by == size - 1) | (bx == 0) | (bx == size - 1)
     for k in range(N):
         dx, dy = bx[k] - S, by[k] - S
-        if not edge[k]:                                                 # alt piksel: 3 nokta parabol
+        if not edge[k]:                                                 # piksel altı hassasiyet: 3 noktaya parabol uyduruyoruz
             def peak(a, b, c):
                 d = a - 2 * b + c
                 return 0.0 if abs(d) < 1e-12 else 0.5 * (a - c) / d
@@ -105,8 +106,8 @@ def bubble_offsets(flat, reference, centers=None, search=14):
 
 
 def fit_affine_offsets(centers, offsets, valid=None):
-    """Kaymayı konumun afin fonksiyonu olarak uydurur: d(x,y) = [x y 1]·a. (Normal denklemler + elle Gauss.)
-    Döndürür: coef (2,3) [dx için; dy için], residual (N,2) uydurma sonrası kalan. Sayfa genelinde kayma/dönme/ölçek düzeltilebilir mi?"""
+    """Kaymayı konumun afin fonksiyonu olarak uydurur: d(x,y) = [x y 1]·a (normal denklemler ve elle yazdığımız Gauss ile).
+    Döndürür: coef (2,3) [dx için; dy için], residual (N,2) uydurmadan sonra kalan hata. Yani sayfa genelindeki kayma, dönme ve ölçek tek bir düzeltmeyle giderilebilir mi, buna bakıyoruz."""
     centers = np.asarray(centers, dtype=np.float64)
     offsets = np.asarray(offsets, dtype=np.float64)
     v = np.ones(len(centers), bool) if valid is None else np.asarray(valid, bool)
@@ -122,12 +123,12 @@ def fit_affine_offsets(centers, offsets, valid=None):
 
 def alignment_report(centers, offsets, ncc, edge=None, min_ncc=0.35, ok_px=3.0, near_px=6.0, ok_fraction=0.9):
     """Hizalama özeti.
-    valid     : güven (NCC) >= min_ncc ve arama kenarında değil
+    valid     : güven (NCC) >= min_ncc ve arama penceresinin kenarında değil
     mean_px   : geçerli baloncuklarda ortalama kayma büyüklüğü
-    frac_ok   : kayması <= ok_px olan geçerli baloncuk oranı;  frac_near: <= near_px (yarıçapın yarısı)
-    global_dx/dy: medyan kayma;  affine_resid_px: afin düzeltme sonrası kalan ortalama kayma (küçükse tek bir sayfa düzeltmesi yeter)
+    frac_ok   : kayması <= ok_px olan geçerli baloncukların oranı;  frac_near: <= near_px (yarıçapın yarısı)
+    global_dx/dy: medyan kayma;  affine_resid_px: afin düzeltmeden sonra kalan ortalama kayma (küçükse tek bir sayfa düzeltmesi yeter)
     aligned   : mean_px <= ok_px ve frac_near >= ok_fraction (ve geçerli baloncuk >= %50)
-    (Eşikler: BUBBLE_R=12; doluluk ölçüm diski ~0.6R; Aşama 4: köşe 2–3 px içinde olmalı.)"""
+    (Eşikler: BUBBLE_R=12, doluluk ölçüm diski yaklaşık 0.6R; köşeler 2-3 px içinde olmalı.)"""
     centers = np.asarray(centers, dtype=np.float64)
     ok = np.asarray(ncc) >= min_ncc
     if edge is not None:
@@ -148,7 +149,7 @@ def alignment_report(centers, offsets, ncc, edge=None, min_ncc=0.35, ok_px=3.0, 
 
 
 def check_alignment(flat, reference, **kw):
-    """Tek çağrıda: kayma + rapor. Döndürür: (report, offsets, ncc, edge)."""
+    """Tek çağrıda hem kaymayı hem raporu verir: (report, offsets, ncc, edge)."""
     centers = all_bubble_centers()
     off, ncc, edge = bubble_offsets(flat, reference, centers, search=kw.pop("search", 14))
     return alignment_report(centers, off, ncc, edge, **kw), off, ncc, edge

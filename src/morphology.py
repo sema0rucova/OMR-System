@@ -1,26 +1,24 @@
-"""Aşama 2b · Morfolojik operasyonlar (görev #13).
+"""Morfolojik işlemler: dilation, erosion, opening, closing.
 
-Hepsi sadece NumPy ile elle yazıldı: cv2.morphologyEx, scipy.ndimage.binary_*
-KULLANILMADI. İkili görüntü = np.ndarray (H, W), uint8, 0 ya da 1.
+Hepsi NumPy ile elle yazıldı (cv2.morphologyEx ve scipy.ndimage.binary_* yok).
+İkili görüntü: np.ndarray (H, W), uint8, 0 ya da 1.
 
-Fikir: "yapı elemanı" (küçük bir şekil) görüntünün üzerinde gezdirilir.
-    dilation (genişletme): şeklin altında EN AZ BİR beyaz piksel varsa 1
-    erosion  (aşındırma) : şeklin altındaki HEPSİ beyazsa 1
-Hız için döngü piksellerde değil yapı elemanının noktalarında kurulur:
-her nokta için görüntünün kaydırılmış kopyası alınır, dilation'da OR, erosion'da AND ile birleştirilir.
+Fikir şu: küçük bir şekli ("yapı elemanı") görüntünün üstünde gezdiriyoruz.
+    dilation (genişletme): şeklin altında en az bir beyaz piksel varsa 1
+    erosion  (aşındırma) : şeklin altındakilerin hepsi beyazsa 1
+Hız için döngüyü piksellerde değil yapı elemanının noktalarında kuruyoruz: her nokta
+için görüntünün kaydırılmış kopyasını alıp dilation'da OR, erosion'da AND ile birleştiriyoruz.
 """
 import numpy as np
 
 
-# --------------------------------------------------------------------------
-# Yapı elemanları
-# --------------------------------------------------------------------------
+# --- Yapı elemanları ---
 def structuring_element(shape="square", size=3):
-    """Yapı elemanı üretir (tek boyutlu, size tek sayı; uint8 0/1 matris).
+    """Yapı elemanı üretir (size tek sayı olmalı, çıktı uint8 0/1 matris).
 
     square : dolu kare          -> her yöne eşit, köşeleri de kapsar
     cross  : artı işareti       -> sadece yatay+dikey komşular
-    disk   : daire (yarıçap = size//2) -> yönden bağımsız (size=3'te artıyla aynı)
+    disk   : daire (yarıçap = size//2) -> yönden bağımsız (size=3'te artıyla aynı oluyor)
     """
     if size % 2 == 0 or size < 1:
         raise ValueError("size must be odd and positive")
@@ -38,7 +36,7 @@ def structuring_element(shape="square", size=3):
 
 
 def _offsets(se):
-    """Yapı elemanında 1 olan noktaların merkeze göre (dy, dx) kaymaları."""
+    """Yapı elemanında 1 olan noktaların merkeze göre (dy, dx) kaymalarını verir."""
     se = np.asarray(se)
     cy, cx = se.shape[0] // 2, se.shape[1] // 2
     ys, xs = np.nonzero(se)
@@ -46,17 +44,15 @@ def _offsets(se):
 
 
 def _shifted(padded, dy, dx, pad, h, w):
-    """padded görüntüden (dy, dx) kaymış h x w pencere."""
+    """Dolgulu görüntüden (dy, dx) kadar kaymış h x w'lik pencereyi keser."""
     return padded[pad + dy:pad + dy + h, pad + dx:pad + dx + w]
 
 
-# --------------------------------------------------------------------------
-# Temel işlemler
-# --------------------------------------------------------------------------
+# --- Temel işlemler ---
 def dilate(binary, se, border=0):
-    """Genişletme: beyaz bölgeler yapı elemanı kadar büyür, küçük delikler dolar.
+    """Genişletme: beyaz bölgeler yapı elemanı kadar büyür, küçük delikler kapanır.
 
-    border: görüntü dışındaki piksellerin değeri (0 = siyah varsay).
+    border: görüntü dışındaki piksellerin değeri (0 = siyah say).
     """
     b = (np.asarray(binary) > 0)
     h, w = b.shape
@@ -71,9 +67,9 @@ def dilate(binary, se, border=0):
 
 
 def erode(binary, se, border=0):
-    """Aşındırma: beyaz bölgeler küçülür, ince çizgiler ve tek piksel gürültü yok olur.
+    """Aşındırma: beyaz bölgeler küçülür, ince çizgiler ve tek piksellik gürültü kaybolur.
 
-    border: görüntü dışındaki piksellerin değeri. Varsayılan 0 -> kenara
+    border: görüntü dışındaki piksellerin değeri. Varsayılan 0, yani kenara
     değen beyaz bölgeler kenardan da aşınır (standart tanım).
     """
     b = (np.asarray(binary) > 0)
@@ -88,16 +84,16 @@ def erode(binary, se, border=0):
 
 
 def opening(binary, se):
-    """Açma = önce erosion, sonra dilation.
-    Küçük beyaz lekeleri/ince çıkıntıları siler, büyük şekilleri yaklaşık korur."""
+    """Açma: önce erosion, sonra dilation.
+    Küçük beyaz lekeleri ve ince çıkıntıları siler, büyük şekilleri aşağı yukarı korur."""
     return dilate(erode(binary, se), se)
 
 
 def closing(binary, se):
     """Kapama = önce dilation, sonra erosion.
-    Beyaz çizgilerdeki küçük kopuklukları/delikleri kapatır (kenar boşlukları için).
+    Beyaz çizgilerdeki küçük kopuklukları ve delikleri kapatır.
 
-    Dilation'dan sonra erosion'da dış sınır 1 sayılır (border=1): yoksa
-    görüntü kenarındaki beyaz çizgi, sırf kenarda olduğu için aşınıp kısalırdı.
+    Dilation'dan sonraki erosion'da dış sınırı 1 sayıyoruz (border=1); yoksa görüntü
+    kenarındaki beyaz çizgi, sırf kenarda olduğu için aşınıp kısalırdı.
     """
     return erode(dilate(binary, se, border=0), se, border=1)

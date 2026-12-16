@@ -1,10 +1,10 @@
-"""Aşama 4 deneyleri: homografi doğruluğu, normalizasyon, köşe gürültüsüne duyarlılık, afin ile karşılaştırma.
+"""Homografi deneyleri: homografi doğruluğu, normalizasyon, köşe gürültüsüne duyarlılık, afin ile karşılaştırma.
 
 Çalıştırma (proje klasöründen):  python -m src.experiments_stage4
 Çıktılar: outputs/stage4_*.csv, outputs/stage4_fig*.png (altyazılı), outputs/stage4_results.md
 
-Homografi kodu src/homography.py'den gelir (elle yazıldı). numpy.linalg yalnızca KOŞUL SAYISINI
-raporlamak için analizde kullanılır (kodun kendisi kullanmaz). matplotlib yalnızca çizim içindir.
+Homografi kodu src/homography.py'den geliyor (elle yazdık). numpy.linalg'i sadece koşul sayısını
+raporlamak için analizde kullanıyoruz, asıl kod kullanmıyor. matplotlib sadece çizim için.
 """
 import csv
 import os
@@ -38,13 +38,11 @@ def all_bubble_centers():
 
 
 def true_h(quad):
-    """Gerçek (kusursuz) düz -> foto homografisi."""
+    """Gerçek (kusursuz) düz sayfadan fotoğrafa homografi."""
     return Hm.compute_homography(Hm.target_corners(), quad)
 
 
-# --------------------------------------------------------------------------
-# Deney 1: sayısal doğruluk, normalizasyon var/yok, iki fotoğraf ölçeği
-# --------------------------------------------------------------------------
+# --- Deney 1: sayısal doğruluk, normalizasyon var/yok, iki fotoğraf ölçeği ---
 def rand_quad(rs, w, h):
     cx, cy = w / 2, h / 2
     return np.array([[cx + sx * rs.uniform(0.28, 0.42) * w, cy + sy * rs.uniform(0.28, 0.42) * h]
@@ -62,10 +60,10 @@ def exp_numerics(trials=300):
                 quad = rand_quad(rs, w, h)
                 H = Hm.compute_homography(quad, tc, normalize=norm)
                 err_c.append(Hm.reprojection_error(H, quad, tc).max())
-                pts = tc[0] + rs.rand(40, 2) * tc[2]                    # sayfa içinden rastgele noktalar
+                pts = tc[0] + rs.rand(40, 2) * tc[2]                    # sayfanın içinden rastgele noktalar
                 back = Hm.apply_homography(H, Hm.apply_homography(Hm.invert_homography(H), pts))
                 err_i.append(np.abs(back - pts).max())
-                # analiz: sistem matrisinin koşul sayısı (numpy yalnızca burada, sadece raporlamak için)
+                # analiz: sistem matrisinin koşul sayısı (numpy'ı sadece burada, raporlamak için kullanıyoruz)
                 if norm:
                     Ts, _ = Hm._normalization(quad); Td, _ = Hm._normalization(tc)
                     s = (np.c_[quad, np.ones(4)] @ Ts.T)[:, :2]; d = (np.c_[tc, np.ones(4)] @ Td.T)[:, :2]
@@ -79,12 +77,10 @@ def exp_numerics(trials=300):
     return rows
 
 
-# --------------------------------------------------------------------------
-# Deney 2: köşe konumundaki hatanın düzleştirilmiş sayfadaki etkisi
-# --------------------------------------------------------------------------
+# --- Deney 2: köşe konumundaki hatanın düzleştirilmiş sayfadaki etkisi ---
 def exp_noise(trials=300):
-    """Roujina'nın köşeleri σ_c piksel hatalı bulursa, baloncuk merkezleri düz sayfada kaç piksel kayar?
-    Gerçek H: düz->foto (kusursuz köşelerden). Tahmin: gürültülü köşelerden foto->düz.
+    """Köşeleri σ_c piksel hatalı bulursak baloncuk merkezleri düz sayfada kaç piksel kayar?
+    Gerçek H: düz sayfadan fotoğrafa (kusursuz köşelerden). Tahmin: gürültülü köşelerden fotoğraftan düz sayfaya.
     Hata = |H_tahmin(H_gerçek(b)) - b|, b = 100 baloncuk merkezi (warp piksel birimi; baloncuk yarıçapı 12)."""
     B = all_bubble_centers()
     rows = []
@@ -107,12 +103,10 @@ def exp_noise(trials=300):
     return rows
 
 
-# --------------------------------------------------------------------------
-# Deney 3: afin dönüşüm (alternatif) ve homografi, kusursuz köşelerle
-# --------------------------------------------------------------------------
+# --- Deney 3: afin dönüşüm (alternatif) ve homografi, kusursuz köşelerle ---
 def affine_lsq(src, dst):
-    """Afin dönüşüm, 4 köşenin hepsiyle en küçük kareler: (AᵀA) x = Aᵀ b normal denklemleri (6x6), elle çözücüyle.
-    3 köşe yerine 4 köşe kullanıldığından hata köşelere dağılır (daha adil bir afin alternatifi)."""
+    """Afin dönüşümü 4 köşenin hepsiyle en küçük kareler yöntemiyle bulur: (AᵀA) x = Aᵀ b normal denklemleri (6x6), elle yazdığımız çözücüyle.
+    3 köşe yerine 4 köşe kullandığımız için hata köşelere dağılıyor, yani afin için daha adil bir alternatif."""
     A = np.zeros((8, 6)); b = np.zeros(8)
     for i in range(4):
         x, y = src[i]
@@ -156,9 +150,7 @@ def write_csv(name, rows):
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
-# ==========================================================================
-# Şekiller
-# ==========================================================================
+# --- Şekiller ---
 def save(fig, name, cap):
     fig.text(0.5, 0.0, cap, ha="center", va="top", fontsize=8, color=INK, wrap=True)
     fig.savefig(f"{OUT}/{name}", dpi=130, bbox_inches="tight")
@@ -180,7 +172,7 @@ def fig1_concept():
     for name, (x, y) in zip(("TL", "TR", "BR", "BL"), quad):
         ax.annotate(name, (x, y), textcoords="offset points", xytext=(-14 if name in ("TL", "BL") else 6, 4), fontsize=9)
     ax.set_xlim(0, 960); ax.set_ylim(1280, 0); ax.set_aspect("equal")
-    ax.set_title("fotoğraf (960×1280): eğik kâğıt, 4 köşe + baloncuklar", fontsize=9, color=INK)
+    ax.set_title("photograph (960×1280): tilted paper, 4 corners + bubbles", fontsize=9, color=INK)
     ax = axs[1]
     r = np.vstack([tc, tc[0]])
     ax.plot(r[:, 0], r[:, 1], color=INK, lw=1.5)
@@ -188,14 +180,14 @@ def fig1_concept():
     for name, (x, y) in zip(("TL", "TR", "BR", "BL"), tc):
         ax.annotate(name, (x, y), textcoords="offset points", xytext=(-14 if name in ("TL", "BL") else 6, 4), fontsize=9)
     ax.set_xlim(-60, 910); ax.set_ylim(1160, -60); ax.set_aspect("equal")
-    ax.set_title(f"düz kâğıt ({C.WARP_W}×{C.WARP_H}): baloncuklar sabit ızgarada", fontsize=9, color=INK)
+    ax.set_title(f"flat page ({C.WARP_W}×{C.WARP_H}): bubbles on a fixed grid", fontsize=9, color=INK)
     for a in axs:
         a.tick_params(labelsize=7, colors=MUTED)
         for sp in ("top", "right"): a.spines[sp].set_visible(False)
     fig.subplots_adjust(wspace=0.18)
     save(fig, "stage4_fig1_concept.png",
-         "Şekil 1. Homografi fikri. Solda fotoğrafta eğik duran kâğıt ve 100 baloncuğun fotoğraftaki yeri; sağda aynı kâğıt 850×1100 düz dikdörtgen olarak. "
-         "4 köşe çiftinden (TL→TL, TR→TR, BR→BR, BL→BL) hesaplanan H matrisi, soldaki her noktayı sağdaki yerine götürür. Eğik çekimde paralel kenarlar paralel kalmaz.")
+         "Figure 1. The homography idea. Left: the tilted paper in the photograph and the positions of the 100 bubbles; right: the same paper as a flat 850×1100 rectangle. "
+         "The matrix H computed from the 4 corner pairs (TL→TL, TR→TR, BR→BR, BL→BL) maps every point on the left to its place on the right. Parallel edges do not stay parallel in a tilted photograph.")
 
 
 def fig2_noise(rows):

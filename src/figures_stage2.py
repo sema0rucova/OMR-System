@@ -1,6 +1,6 @@
-"""Aşama 2 şekilleri (altyazılı). Çalıştırma: python -m src.figures_stage2
-Önce `python -m src.experiments_stage2` çalışmış olmalı (CSV'ler oradan okunur).
-matplotlib yalnızca ÇİZİM için kullanılır; görüntü işleme kodu src/edges.py, src/morphology.py'dedir.
+"""Kenar tespiti bölümünün şekilleri (altyazılı). Çalıştırma: python -m src.figures_stage2
+Önce `python -m src.experiments_stage2` çalışmış olmalı, CSV'leri oradan okuyoruz.
+matplotlib sadece çizim için; görüntü işleme kodu src/edges.py ve src/morphology.py'de.
 """
 import csv
 import glob
@@ -55,17 +55,17 @@ def fig1_pipeline(photo="sheetA_right_tilt"):
     hsv = matplotlib.colors.hsv_to_rgb(np.dstack([(ang + np.pi) / (2 * np.pi), np.ones_like(mag),
                                                    np.clip(mag / np.percentile(mag, 99), 0, 1)]))
     fig, axs = plt.subplots(2, 4, figsize=(13, 7.2))
-    panel(axs[0, 0], img, "1) gri görüntü", vmin=0, vmax=255)
+    panel(axs[0, 0], img, "1) gray image", vmin=0, vmax=255)
     panel(axs[0, 1], blur, f"2) Gaussian blur σ={C.EDGE_SIGMA}", vmin=0, vmax=255)
-    panel(axs[0, 2], np.abs(gx), "3) |Gx| (düşey kenarlar)", vmax=np.percentile(np.abs(gx), 99))
-    panel(axs[0, 3], np.abs(gy), "4) |Gy| (yatay kenarlar)", vmax=np.percentile(np.abs(gy), 99))
-    panel(axs[1, 0], mag, "5) büyüklük √(Gx²+Gy²)", vmax=np.percentile(mag, 99))
-    panel(axs[1, 1], hsv, "6) yön (renk) × büyüklük (parlaklık)", cmap=None)
-    panel(axs[1, 2], thr_b, f"7) Otsu eşiği (t={E.otsu_threshold(mag):.0f}), NMS yok")
-    panel(axs[1, 3], fin, "8) NMS + Otsu + closing (son harita)")
+    panel(axs[0, 2], np.abs(gx), "3) |Gx| (vertical edges)", vmax=np.percentile(np.abs(gx), 99))
+    panel(axs[0, 3], np.abs(gy), "4) |Gy| (horizontal edges)", vmax=np.percentile(np.abs(gy), 99))
+    panel(axs[1, 0], mag, "5) magnitude √(Gx²+Gy²)", vmax=np.percentile(mag, 99))
+    panel(axs[1, 1], hsv, "6) direction (colour) × magnitude (brightness)", cmap=None)
+    panel(axs[1, 2], thr_b, f"7) Otsu threshold (t={E.otsu_threshold(mag):.0f}), no NMS")
+    panel(axs[1, 3], fin, "8) NMS + Otsu + closing (final map)")
     save(fig, "stage2_fig1_pipeline.png",
-         f"Şekil 1. Kenar tespiti zinciri ({photo}.jpg, en uzun kenar 640 px). Adım 3–4: Sobel Gx/Gy; 5: gradyan büyüklüğü; "
-         "6: yön renkle (gradyan kenara diktir); 7: Otsu eşiği kalın bant üretir; 8: NMS kenarı 1 piksele indirir, closing küçük kopuklukları kapatır.")
+         f"Figure 1. Edge-detection chain ({photo}.jpg, longest side 640 px). Steps 3-4: Sobel Gx/Gy; 5: gradient magnitude; "
+         "6: direction as colour (the gradient is perpendicular to the edge); 7: the Otsu threshold gives a thick band; 8: NMS thins the edge to 1 pixel and closing bridges small gaps.")
 
 
 def fig2_sigma(photo="sheetB_shadow"):
@@ -119,7 +119,7 @@ def fig4_nms(photo="sheetA_flat"):
 
 def fig5_morph(photo="sheetB_flat"):
     img = load_small(f"data/photos/{photo}.jpg")
-    b0, _, _ = E.edge_map(img, sigma=1.0, nms=False)                       # bilerek gürültüye açık ayar
+    b0, _, _ = E.edge_map(img, sigma=1.0, nms=False)                       # gürültüye bilerek açık bıraktığımız ayar
     h, w = b0.shape
     sl = (slice(int(h * 0.30), int(h * 0.60)), slice(int(w * 0.15), int(w * 0.55)))
     sq3, cr3 = M.structuring_element("square", 3), M.structuring_element("cross", 3)
@@ -209,7 +209,7 @@ if __name__ == "__main__":
 
 
 def write_results_md():
-    """CSV'lerden rapora konacak tabloları outputs/stage2_results.md içine yazar."""
+    """CSV'lerden rapora koyacağımız tabloları outputs/stage2_results.md içine yazar."""
     L = ["# Aşama 2 · Deney sonuçları (otomatik üretildi: `python -m src.figures_stage2`)", ""]
     g = [r for r in csv.DictReader(open(f"{OUT}/stage2_synthetic_grid.csv")) if r["case"] != "içerikli"]
     a = agg(g, ["sigma", "thr", "nms"], ["f1", "precision", "recall"])

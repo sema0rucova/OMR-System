@@ -1,45 +1,40 @@
-"""Aşama 4 · Homografi (görevler #18, #19, #20).
+"""Homografi: eğik duran kâğıdı düz bir dikdörtgene çeviren perspektif dönüşümü.
 
-Fotoğrafta eğik duran kâğıdı düz bir dikdörtgene çevirmek için "perspektif dönüşümü" (homografi) gerekir.
-4 köşe çiftinden 3x3 bir H matrisi hesaplanır.
+4 köşe çiftinden 3x3'lük bir H matrisi hesaplıyoruz.
 
-Hepsi sadece NumPy dizileriyle elle yazıldı: cv2.getPerspectiveTransform, np.linalg.solve/inv/svd KULLANILMADI
-(bunlar yalnızca testlerde ve deneylerde bağımsız doğrulama için kullanılır).
+Hepsini NumPy dizileriyle kendimiz yazdık (cv2.getPerspectiveTransform ve np.linalg.solve/inv/svd yok).
+Bunları sadece testlerde ve deneylerde, sonucu kontrol etmek için kullanıyoruz.
 
-Koordinat sözleşmesi (INTERFACE.md ile aynı): nokta = (x=sütun, y=satır); köşe sırası TL, TR, BR, BL.
-H şu yönde çalışır:   dst ~ H · src   (homojen koordinatla; x' = (h11 x + h12 y + h13) / (h31 x + h32 y + h33))
+Nokta her yerde (x=sütun, y=satır), köşe sırası TL, TR, BR, BL.
+H şu yönde çalışıyor:   dst ~ H · src   (homojen koordinatla; x' = (h11 x + h12 y + h13) / (h31 x + h32 y + h33))
 """
 import numpy as np
 
 from . import config as C
 
 
-# --------------------------------------------------------------------------
-# #18  Hedef dikdörtgen
-# --------------------------------------------------------------------------
+# --- Hedef dikdörtgen ---
 def target_corners(width=None, height=None):
     """Düzleştirilmiş kâğıdın köşeleri: TL, TR, BR, BL.
 
-    Piksel merkezleri tam sayı koordinatlardadır, bu yüzden son piksel (w-1, h-1)'dir.
-    Böylece çıktı tam olarak width x height piksel olur ve kâğıdın kenarları görüntü kenarına oturur.
-    Varsayılan boyut config.WARP_W x config.WARP_H = 850 x 1100 (A4 oranı 1 : 1.294).
+    Piksel merkezleri tam sayı koordinatlarda olduğu için son piksel (w-1, h-1) oluyor.
+    Böylece çıktı tam width x height piksel çıkıyor ve kâğıdın kenarları görüntü kenarına oturuyor.
+    Varsayılan boyut config.WARP_W x config.WARP_H = 850 x 1100 (A4 oranı).
     """
     w = C.WARP_W if width is None else width
     h = C.WARP_H if height is None else height
     return np.array([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]], dtype=np.float64)
 
 
-# --------------------------------------------------------------------------
-# Elle yazılmış doğrusal sistem çözücü (np.linalg.solve yerine)
-# --------------------------------------------------------------------------
+# --- Elle yazılmış doğrusal sistem çözücü (np.linalg.solve yerine) ---
 def solve_linear(A, b, tol=1e-12):
     """A x = b sistemini Gauss eliminasyonu + kısmi pivotlama ile çözer.
 
-    Kısmi pivotlama: her adımda, o sütunda mutlak değeri en büyük satırı pivot yap.
-    Küçük sayıya bölmeyi önler (yuvarlama hatası büyümez).
-    Matris tekilse (pivot ~ 0) ValueError verir: örn. 3 köşe aynı doğru üzerindeyse.
+    Kısmi pivotlama: her adımda o sütunda mutlak değeri en büyük satırı pivot seçiyoruz. Böylece
+    küçük bir sayıya bölmüyoruz ve yuvarlama hatası büyümüyor.
+    Matris tekilse (pivot sıfıra yakınsa) ValueError atıyor; mesela 3 köşe aynı doğru üzerindeyse.
     """
-    A = np.array(A, dtype=np.float64)          # kopya: girdiyi bozma
+    A = np.array(A, dtype=np.float64)          # kopya alıyoruz, girdiyi bozmayalım
     b = np.array(b, dtype=np.float64)
     n = A.shape[0]
     if A.shape != (n, n) or b.shape != (n,):
@@ -52,19 +47,17 @@ def solve_linear(A, b, tol=1e-12):
         if p != k:
             A[[k, p]] = A[[p, k]]
             b[[k, p]] = b[[p, k]]
-        for i in range(k + 1, n):                      # k. sütunun altını sıfırla
+        for i in range(k + 1, n):                      # k. sütunun altını sıfırlıyoruz
             f = A[i, k] / A[k, k]
             A[i, k:] -= f * A[k, k:]
             b[i] -= f * b[k]
     x = np.zeros(n)
-    for i in range(n - 1, -1, -1):                     # geriye doğru yerine koy
+    for i in range(n - 1, -1, -1):                     # sondan başa doğru yerine koyuyoruz
         x[i] = (b[i] - A[i, i + 1:] @ x[i + 1:]) / A[i, i]
     return x
 
 
-# --------------------------------------------------------------------------
-# #19  DLT: 4 nokta eşleşmesi -> 8x8 doğrusal sistem
-# --------------------------------------------------------------------------
+# --- DLT: 4 nokta eşleşmesi -> 8x8 doğrusal sistem ---
 def _check_points(src, dst):
     src = np.asarray(src, dtype=np.float64)
     dst = np.asarray(dst, dtype=np.float64)
@@ -94,9 +87,9 @@ def build_dlt_system(src, dst):
 
 
 def _normalization(pts):
-    """Hartley normalizasyonu: noktaları merkeze taşı, merkeze ortalama uzaklık sqrt(2) olacak şekilde ölçekle.
-    Fotoğraf koordinatları binlerce, hedef yüzlerce olabilir; ölçekleri eşitlemek sistemin sayısal
-    koşulunu iyileştirir. Döndürür: (T, T_ters) -- ikisi de 3x3 benzerlik matrisi (ters kapalı formda)."""
+    """Hartley normalizasyonu: noktaları merkeze taşıyıp merkeze ortalama uzaklık sqrt(2) olacak şekilde ölçekler.
+    Fotoğraf koordinatları binlerce, hedef yüzlerce olabiliyor; ölçekleri eşitlemek sistemin sayısal
+    durumunu düzeltiyor. Döndürür: (T, T_ters), ikisi de 3x3 benzerlik matrisi."""
     c = pts.mean(axis=0)
     d = np.sqrt(((pts - c) ** 2).sum(axis=1)).mean()
     s = np.sqrt(2.0) / d if d > 0 else 1.0
@@ -105,14 +98,12 @@ def _normalization(pts):
     return T, Ti
 
 
-# --------------------------------------------------------------------------
-# #20  Sistemi çöz -> H; köşeleri H ile map ederek doğrula
-# --------------------------------------------------------------------------
+# --- Sistemi çöz, H'yi bul, köşeleri H ile map edip doğrula ---
 def compute_homography(src_pts, dst_pts, normalize=True):
     """4 nokta eşleşmesinden 3x3 homografi H (dst ~ H src). H[2,2] = 1.
 
-    normalize=True: önce Hartley normalizasyonu uygulanır (varsayılan), sonra H geri dönüştürülür.
-    4 nokta için çözüm normalizasyonla da onsuz da matematiksel olarak aynıdır; fark sayısal doğruluktadır.
+    normalize=True (varsayılan): önce Hartley normalizasyonu uygulanıyor, sonra H geri dönüştürülüyor.
+    4 nokta için sonuç normalizasyonlu da normalizasyonsuz da matematiksel olarak aynı, fark sadece sayısal doğrulukta.
     """
     src, dst = _check_points(src_pts, dst_pts)
     if normalize:
@@ -145,14 +136,14 @@ def apply_homography(H, pts):
 
 
 def reprojection_error(H, src, dst):
-    """Her köşe için |H(src) - dst| (Öklid, piksel). Doğru H'de ~1e-10 civarı olmalı."""
+    """Her köşe için |H(src) - dst| hatası (Öklid, piksel). Doğru bir H'de 1e-10 civarında çıkmalı."""
     src, dst = _check_points(src, dst)
     return np.sqrt(((apply_homography(H, src) - dst) ** 2).sum(axis=1))
 
 
 def invert_homography(H):
     """3x3 matrisin tersi (adjugate / determinant, kapalı formül). H dst~H src ise sonuç dst->src yönüdür.
-    Warp'ta (#21) çıktı pikselinden kaynak fotoğrafa gitmek için gerekecek."""
+    Warp'ta çıktı pikselinden kaynak fotoğrafa geri gitmek için buna ihtiyacımız var."""
     H = np.asarray(H, dtype=np.float64)
     a, b, c = H[0]; d, e, f = H[1]; g, h, i = H[2]
     det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
@@ -165,12 +156,10 @@ def invert_homography(H):
     return Hi / Hi[2, 2]
 
 
-# --------------------------------------------------------------------------
-# Yardımcı: köşe sırası / dışbükeylik kontrolü
-# --------------------------------------------------------------------------
+# --- Yardımcı: köşe sırası / dışbükeylik kontrolü ---
 def is_convex_quad(pts):
     """Dörtgenin köşeleri verilen sırayla dışbükey bir çokgen oluşturuyor mu?
-    Ardışık kenarların vektörel çarpımlarının işareti aynı olmalı. Sıra karışırsa (çapraz) False döner."""
+    Ardışık kenarların vektörel çarpımlarının işareti aynı olmalı. Köşe sırası karışırsa (çapraz) False döner."""
     p = np.asarray(pts, dtype=np.float64)
     s = []
     for i in range(4):
@@ -180,12 +169,10 @@ def is_convex_quad(pts):
     return bool((s > 0).all() or (s < 0).all())
 
 
-# --------------------------------------------------------------------------
-# Karşılaştırma için alternatif: afin dönüşüm (3 nokta, 6 bilinmeyen)
-# --------------------------------------------------------------------------
+# --- Karşılaştırma için alternatif: afin dönüşüm (3 nokta, 6 bilinmeyen) ---
 def compute_affine(src_pts, dst_pts):
-    """İlk 3 nokta çiftinden afin dönüşüm (paralelliği korur, perspektifi KORUMAZ). Yalnızca
-    homografiyle karşılaştırmak için: eğik çekimde neden afin yetmediğini göstermek amacıyla."""
+    """İlk 3 nokta çiftinden afin dönüşüm (paralelliği korur ama perspektifi korumaz). Sadece
+    homografiyle karşılaştırmak için var; eğik çekimde afinin neden yetmediğini göstermek istedik."""
     src, dst = _check_points(src_pts, dst_pts)
     A = np.zeros((6, 6)); b = np.zeros(6)
     for i in range(3):
@@ -197,20 +184,19 @@ def compute_affine(src_pts, dst_pts):
     return np.array([[h[0], h[1], h[2]], [h[3], h[4], h[5]], [0.0, 0.0, 1.0]])
 
 
-# --------------------------------------------------------------------------
-# Kâğıt (A4) köşelerinin şablon (sheet) koordinatındaki yeri
-# --------------------------------------------------------------------------
+# --- Kâğıt (A4) köşelerinin şablon (sheet) koordinatındaki yeri ---
 def a4_paper_corners_in_sheet(dpi=200, margin_mm=15):
     """Fiziksel A4 kâğıdın 4 köşesi (TL, TR, BR, BL), 850x1100 şablonun koordinat sisteminde.
 
-    NEDEN GEREKLİ: şablon, A4 sayfaya kenar boşluğuyla (`make_template.a4_pdf`) yerleştirilir. Yani şablonun
-    siyah çerçevesi kâğıdın KENARI DEĞİL; kâğıt şablondan daha büyüktür. Fotoğrafta bulunan KÂĞIT köşeleri
-    850x1100 dikdörtgenin köşelerine gönderilirse baloncuk ızgarası kayar. Doğru hedef: kâğıt köşeleri -> bu köşeler
-    (negatif koordinatlar normaldir: kâğıt, şablonun dışına taşar). Çıktı yine şablon bölgesi [0,850) x [0,1100)'dir.
-    Sayılar make_template.a4_pdf ile aynı kaynaktan (A4 = 8.27 x 11.69 inç, dpi, kenar boşluğu) türetilir.
+    Bunu neden yapıyoruz: şablon A4 sayfaya kenar boşluğuyla (`make_template.a4_pdf`) basılıyor. Yani şablonun
+    siyah çerçevesi kâğıdın kenarı değil, kâğıt şablondan daha büyük. Fotoğrafta bulduğumuz kâğıt köşelerini
+    doğrudan 850x1100'lük dikdörtgenin köşelerine gönderirsek baloncuk ızgarası kayıyor. Doğru hedef, kâğıt
+    köşelerinin şablon koordinatındaki bu yerleri (negatif koordinat çıkması normal, kâğıt şablonun dışına taşıyor).
+    Çıktı yine şablon bölgesi [0,850) x [0,1100). Sayılar make_template.a4_pdf ile aynı yerden (A4 ölçüsü, dpi,
+    kenar boşluğu) türetiliyor.
     """
     pw, ph = int(8.27 * dpi), int(11.69 * dpi)
     m = int(margin_mm / 25.4 * dpi)
-    s = C.WARP_W / (pw - 2 * m)                       # sayfa pikseli -> şablon pikseli
+    s = C.WARP_W / (pw - 2 * m)                       # sayfa pikselinden şablon pikseline ölçek
     page = np.array([[0, 0], [pw, 0], [pw, ph], [0, ph]], dtype=np.float64)
     return (page - m) * s

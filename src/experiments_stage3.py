@@ -1,15 +1,15 @@
-"""Aşama 3 deneyleri (#14–#17): kâğıt köşelerini bulma yöntemlerinin karşılaştırması.
+"""Kâğıt köşelerini bulma yöntemlerinin karşılaştırması.
 
 Çalıştırma (proje klasöründen):  python -m src.experiments_stage3     (~1–2 dk)
 Çıktılar: outputs/stage3_*.csv, outputs/stage3_fig*.png (altyazılı), outputs/stage3_results.md, outputs/flat_auto/*.png
 
 Karşılaştırılan köşe yöntemleri (aynı 14 fotoğraf, aynı warp + hizalama ölçümü + okuma):
-  A) kaba    : kenar haritasındaki uç noktalar (Aşama 5'te demo için kullanılan yöntem)
+  A) kaba    : kenar haritasındaki uç noktalar (demolarda kullandığımız basit yöntem)
   B) zarf    : en büyük bileşen -> dışbükey zarf -> alanı en büyük 4 köşe
   C) çizgi   : B + dört kenara doğru uydur, kesiştir
   D) ince    : C + şablon halkalarıyla ince hizalama (register.py; nihai yöntem)
-Ölçüt: #23 hizalama kontrolü (şablonla baloncuk kayması) ve cevap okuma doğruluğu (data/ground_truth.csv).
-Not: yöntem seçimi ve eşikler aynı 14 fotoğrafta yapıldı; bağımsız test seti yok (raporda belirtilmeli).
+Ölçüt: hizalama kontrolü (şablona göre baloncuk kayması) ve cevap okuma doğruluğu (data/ground_truth.csv).
+Not: yöntem seçimini ve eşikleri aynı 14 fotoğrafta yaptık, bağımsız bir test setimiz yok (raporda da yazıyor).
 """
 import csv
 import glob
@@ -42,6 +42,7 @@ INK, MUTED = "#191919", "#666666"
 BLANK = np.asarray(Image.open("data/template_blank.png").convert("L"), dtype=np.float64)
 GT = G.load_ground_truth()
 METHODS = ["kaba (uç nokta)", "zarf dörtgeni", "zarf + çizgi uydurma", "zarf + çizgi + ince hizalama"]
+METHOD_EN = {"kaba (uç nokta)": "coarse (extreme points)", "zarf dörtgeni": "hull quadrilateral", "zarf + çizgi uydurma": "hull + line fit", "zarf + çizgi + ince hizalama": "hull + line fit + fine registration"}   # legend labels (CSV keys stay as they are)
 CEN = A.all_bubble_centers()
 T_NOM = a4_paper_corners_in_sheet()
 
@@ -56,8 +57,8 @@ def evaluate(flat, truth):
 
 
 def implied_corners(off, ncc, edge):
-    """Ölçülen kaymayı afin modelle açıklayan 'gerçek' kâğıt köşeleri (şablon koordinatında). Köşe hatası fotoğraftan fotoğrafa
-    değişir, baskı geometrisi (aynı çıktı) sabittir: fotoğraflar arası standart sapma küçükse köşeler tutarlıdır."""
+    """Ölçülen kaymayı afin modelle açıklayan "gerçek" kâğıt köşeleri (şablon koordinatında). Köşe hatası fotoğraftan fotoğrafa
+    değişiyor ama baskı geometrisi (aynı çıktı) sabit; fotoğraflar arası standart sapma küçükse köşeler tutarlı demek."""
     ok = (ncc >= 0.35) & ~edge
     coef, _ = A.fit_affine_offsets(CEN, off, ok)
     return R.corrected_target(T_NOM, coef)
@@ -104,7 +105,7 @@ def write_csv(rows, path):
 
 
 def consistency(store):
-    """Yöntem başına: fotoğraflar arası 'gerçek köşe' standart sapması (px, 4 köşe x 2 eksen ortalaması)."""
+    """Her yöntem için fotoğraflar arası "gerçek köşe" standart sapması (px, 4 köşe ve 2 eksenin ortalaması)."""
     out = {}
     for m in METHODS[:3]:
         arr = np.array([s["implied"][m] for s in store.values()])      # (foto, 4, 2)
@@ -155,43 +156,43 @@ def fig1_pipeline(photo="sheetD_right_tilt"):
     comp_img = colors[lab]
     comp_img[lab == d["component"]] = (1.0, 0.45, 0.1)
     fig, axs = plt.subplots(2, 4, figsize=(13, 7.4))
-    panel(axs[0, 0], small, "1) gri (küçültülmüş)", vmin=0, vmax=255)
-    panel(axs[0, 1], d["edges"], "2) kenar haritası (Aşama 2: blur→Sobel→NMS→Otsu→closing)")
-    panel(axs[0, 2], comp_img, f"3) bağlantılı bileşenler ({int(lab.max())} parça; seçilen turuncu, {sizes[d['component']]} px)")
+    panel(axs[0, 0], small, "1) gray (downscaled)", vmin=0, vmax=255)
+    panel(axs[0, 1], d["edges"], "2) edge map (blur→Sobel→NMS→Otsu→closing)")
+    panel(axs[0, 2], comp_img, f"3) connected components ({int(lab.max())} parts; chosen one orange, {sizes[d['component']]} px)")
     ax = axs[0, 3]
-    panel(ax, small, "4) dışbükey zarf (mavi) ve en büyük dörtgen (turuncu)", vmin=0, vmax=255)
+    panel(ax, small, "4) convex hull (blue) and largest quadrilateral (orange)", vmin=0, vmax=255)
     h = closed_poly(d["hull"])
     q = closed_poly(d["quad_small"])
     ax.plot(h[:, 0], h[:, 1], "-", color=BLUE, lw=1)
     ax.plot(q[:, 0], q[:, 1], "-", color=ORANGE, lw=1.6)
     ax.plot(d["hull"][:, 0], d["hull"][:, 1], ".", color=BLUE, ms=3)
-    # 5) kenar piksellerine uydurulan doğrular
+    # 5) kenar piksellerine uydurduğumuz doğrular
     ax = axs[1, 0]
-    panel(ax, np.zeros_like(small), "5) 4 kenara uydurulan doğrular (beyaz: seçilen parça)")
+    panel(ax, np.zeros_like(small), "5) lines fitted to the 4 sides (white: chosen component)")
     pts = K.component_points(lab, d["component"])
     ax.plot(pts[:, 0], pts[:, 1], ",", color="white")
     cs = d["corners_small"]
     ax.plot(*closed_poly(cs).T, "-", color=AQUA, lw=1.4)
     ax.plot(*closed_poly(d["quad_small"]).T, "--", color=ORANGE, lw=1)
-    # 6) köşeler fotoğrafın üstünde
+    # 6) köşeleri fotoğrafın üstüne çiz
     ax = axs[1, 1]
-    panel(ax, small, "6) bulunan köşeler: TL, TR, BR, BL (yeşil = çizgi uydurma)", vmin=0, vmax=255)
+    panel(ax, small, "6) detected corners: TL, TR, BR, BL (green = line fit)", vmin=0, vmax=255)
     ax.plot(*closed_poly(cs).T, "-", color=AQUA, lw=1.2)
     for i, nm in enumerate(["TL", "TR", "BR", "BL"]):
         ax.plot(*cs[i], "o", color=AQUA, ms=5)
         ax.annotate(nm, cs[i], color=RED, fontsize=9, xytext=(4, -4), textcoords="offset points")
     # 7) düzleştirilmiş sayfa
     flat = A.load_gray_png(f"{FLAT}/{photo}_flat.png")
-    panel(axs[1, 2], flat, "7) ince hizalamalı düzleştirme (850×1100)", vmin=0, vmax=255)
+    panel(axs[1, 2], flat, "7) rectified page with fine registration (850×1100)", vmin=0, vmax=255)
     rep, off, ncc, edge = A.check_alignment(flat, BLANK)
     ax = axs[1, 3]
     cen = A.all_bubble_centers()
-    panel(ax, flat, f"8) şablonla kayma (×4 büyütülmüş ok); ort. {rep['mean_px']:.1f} px", vmin=0, vmax=255)
+    panel(ax, flat, f"8) offset from the template (arrows ×4); mean {rep['mean_px']:.1f} px", vmin=0, vmax=255)
     ax.quiver(cen[:, 0], cen[:, 1], off[:, 0] * 4, off[:, 1] * 4, angles="xy", scale_units="xy", scale=1, color=RED, width=0.003)
     fig.tight_layout()
     save(fig, "stage3_fig1_pipeline.png",
-         f"Şekil 1 — Kâğıt köşelerinin bulunması, adım adım ({photo}). 1–2: Aşama 1–2; 3: 8-komşuluklu bileşen etiketleme; 4: Andrew monoton zinciri ile zarf, "
-         "zarf köşelerinden en büyük alanlı 4'lü; 5–6: kenar boyunca uydurulan doğruların kesişimi; 7–8: sonuç ve şablonla kayma.")
+         f"Figure 1 - Finding the paper corners step by step ({photo}). 1-2: stages 1-2; 3: 8-connected component labelling; 4: hull by Andrew's monotone chain, "
+         "then the largest-area 4-subset of the hull vertices; 5-6: intersection of the lines fitted along the sides; 7-8: result and offset from the template.")
 
 
 def fig2_overlay(store):
@@ -209,8 +210,8 @@ def fig2_overlay(store):
         ax.axis("off")
     fig.tight_layout()
     save(fig, "stage3_fig2_corners_all.png",
-         "Şekil 2 — 14 fotoğrafta bulunan kâğıt kenarları. Turuncu kesikli: kaba uç nokta yöntemi; yeşil: zarf + çizgi uydurma. "
-         "Fark birkaç pikseldir; ayrım için Şekil 3'teki hizalama ölçümüne bakılır.")
+         "Figure 2 - Paper borders found on the 14 photographs. Orange dashed: coarse extreme-point method; green: hull + line fit. "
+         "The difference is a few pixels; see the alignment measurement in Figure 3 to tell them apart.")
 
 
 def fig3_compare(rows):
@@ -220,30 +221,30 @@ def fig3_compare(rows):
     cols = [ORANGE, BLUE, AQUA, INK]
     for j, m in enumerate(METHODS):
         v = [next(r for r in rows if r["photo"] == n and r["method"] == m)["mean_px"] for n in names]
-        axs[0].bar(np.arange(len(names)) + (j - 1.5) * w, v, w, color=cols[j], label=m)
+        axs[0].bar(np.arange(len(names)) + (j - 1.5) * w, v, w, color=cols[j], label=METHOD_EN[m])
     axs[0].axhline(3, color=MUTED, ls=":", lw=1)
     axs[0].text(len(names) - 0.5, 3.1, "3 px", fontsize=7, color=MUTED, ha="right")
     axs[0].set_xticks(np.arange(len(names)))
     axs[0].set_xticklabels([n.replace("sheet", "") for n in names], rotation=60, ha="right", fontsize=7)
-    axs[0].set_ylabel("şablonla ort. baloncuk kayması (px)")
-    axs[0].set_title("Hizalama (düşük = iyi)", fontsize=9)
+    axs[0].set_ylabel("mean bubble offset from the template (px)")
+    axs[0].set_title("Alignment (low = good)", fontsize=9)
     axs[0].legend(fontsize=7, frameon=False)
     for j, m in enumerate(METHODS):
         r = [x for x in rows if x["method"] == m]
-        axs[1].scatter([x["global_dx"] for x in r], [x["global_dy"] for x in r], s=26, color=cols[j], label=m, alpha=0.85)
+        axs[1].scatter([x["global_dx"] for x in r], [x["global_dy"] for x in r], s=26, color=cols[j], label=METHOD_EN[m], alpha=0.85)
     axs[1].axhline(0, color=MUTED, lw=0.6)
     axs[1].axvline(0, color=MUTED, lw=0.6)
-    axs[1].set_xlabel("medyan kayma dx (px)")
-    axs[1].set_ylabel("medyan kayma dy (px)")
-    axs[1].set_title("Sistematik kayma (her nokta bir fotoğraf)", fontsize=9)
+    axs[1].set_xlabel("median offset dx (px)")
+    axs[1].set_ylabel("median offset dy (px)")
+    axs[1].set_title("Systematic offset (one point per photograph)", fontsize=9)
     axs[1].set_aspect("equal")
     for a in axs:
         a.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     save(fig, "stage3_fig3_alignment.png",
-         "Şekil 3 — Dört yöntemin şablonla hizalaması (#23 ölçümü; düşük = iyi). Sağ: her fotoğrafın medyan (dx, dy) kayması. "
-         "Köşe yöntemleri (turuncu, mavi, yeşil) aynı yönde sistematik kayar (baskı geometrisi); ince hizalama bunu giderir. "
-         "Dikkat: ince hizalama aynı ölçümle düzeltildiği için bu çubuklar tek başına bağımsız kanıt değildir; bağımsız ölçüt cevap okuma doğruluğudur (Tablo 1).")
+         "Figure 3 - Alignment of the four methods with the template (task #23 measurement; low = good). Right: median (dx, dy) offset of each photograph. "
+         "The corner methods (orange, blue, green) drift in the same direction (print geometry); fine registration removes it. "
+         "Note: fine registration is corrected with the same measurement, so these bars are not independent evidence; the independent criterion is the answer-reading accuracy (Table 1).")
 
 
 # ==========================================================================

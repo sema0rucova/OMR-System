@@ -1,19 +1,20 @@
 """Overflow experiment: how many pixels can a mark spill or shift outside its bubble before the reading breaks?
 
-Çalıştırma (proje klasöründen):  python -m src.experiment_overflow          (~2-3 dk)
+Çalıştırma (proje klasöründen):  python -m src.experiment_overflow          (yaklaşık 2-3 dk)
 Çıktılar: outputs/overflow_results.csv, outputs/overflow_fig.png (altyazılı), outputs/overflow_results.md
 
-Yöntem: src/make_template.py boş şablonu üretir (850x1100, kamera yok, gürültü yok). Üzerine, bilinen bir doğru şık için, giderek
-bozulan işaretler çizilir; sonra GERÇEK okuma hattı (grade.read_sheet: ikilileştir -> doluluk -> karar) çalıştırılır. Dört taşma türü:
-  grow   : dolu leke baloncuktan her yöne e piksel taşar (yarıçap = BUBBLE_R + e)
-  shift  : normal işaret yatayda dx piksel kayar (komşu şığa doğru)
-  vshift : normal işaret düşeyde dy piksel kayar (alttaki satıra doğru)
-  line5  : normal işaretten sağdaki komşuya uzanan 5 px kalınlığında kalem çizgisi, baloncuğun kenarından L piksel taşar
-  linew  : çizgi komşunun merkezini geçecek kadar uzun; çizgi kalınlığı w (1-20 px) artar (kaç px kalınlıkta komşu "dolu" sayılır?)
-Ölçüm: iç şıklar (B, C, D) için, 20 sorunun tamamında. Yan yana/alt alta satırlar birbirini etkilemesin diye her okumada yalnızca
-3 satırda bir işaret çizilir (aralık 186 px). Sonuç sınıfları (hedef soru): correct | wrong_option | multiple | blank.
-Ek ölçüt "spurious": işaret çizilmeyen sorulardan kaçı yanlışlıkla boş olmayan okundu (taşma başka soruyu bozdu mu?).
-Not: ideal koşul (gürültüsüz, kusursuz hizalı) -> bulunan eşikler "mantık sınırı"dır; gerçek fotoğrafta pay daha azdır.
+Yöntem: src/make_template.py ile boş şablonu üretiyoruz (850x1100, kamera yok, gürültü yok). Üstüne, doğru şıkkı bildiğimiz sorular için
+giderek bozulan işaretler çiziyoruz, sonra gerçek okuma akışını (grade.read_sheet: ikilileştir, doluluğa bak, karar ver) çalıştırıyoruz.
+Beş taşma türü var:
+  grow   : dolu leke baloncuktan her yöne e piksel taşıyor (yarıçap = BUBBLE_R + e)
+  shift  : normal işaret yatayda dx piksel kayıyor (komşu şıkka doğru)
+  vshift : normal işaret düşeyde dy piksel kayıyor (alttaki satıra doğru)
+  line5  : normal işaretten sağdaki komşuya uzanan 5 px kalınlığında bir kalem çizgisi, baloncuğun kenarından L piksel taşıyor
+  linew  : çizgi komşunun merkezini geçecek kadar uzun ve kalınlığı w (1-20 px) artıyor (kaç px kalınlıkta komşu "dolu" sayılıyor?)
+Ölçüm: iç şıklar (B, C, D) için, 20 sorunun hepsinde. Yan yana ve alt alta satırlar birbirini etkilemesin diye her okumada sadece
+3 satırda bir işaret çiziyoruz (aralık 186 px). Sonuç sınıfları (hedef soru): correct | wrong_option | multiple | blank.
+Ek ölçüt "spurious": işaret çizmediğimiz sorulardan kaçı yanlışlıkla boş olmayan okundu, yani taşma başka bir soruyu bozdu mu?
+Not: koşullar ideal (gürültü yok, hizalama kusursuz), o yüzden bulduğumuz eşikler "mantığın sınırı"; gerçek fotoğrafta pay daha az.
 """
 import csv
 import os
@@ -31,12 +32,12 @@ from . import bubbles as Bu
 from .make_template import draw_sheet
 
 OUT = "outputs"
-MM_PER_PX = (210 - 2 * 15) / C.WARP_W        # A4 baskı: 15 mm kenar boşluğu, kâğıt 850 px genişlik -> ~0.212 mm/px (make_template.a4_pdf)
+MM_PER_PX = (210 - 2 * 15) / C.WARP_W        # A4 baskı: 15 mm kenar boşluğu, kâğıt 850 px genişlik, yani yaklaşık 0.212 mm/px (make_template.a4_pdf)
 OPTS = (1, 2, 3)                             # B, C, D: iki yanında komşu şık olan "iç" şıklar (en kötü durum)
-PHASES = (0, 1, 2)                           # satır % 3 == faz olan sorular aynı anda işaretlenir
+PHASES = (0, 1, 2)                           # satır % 3 == faz olan sorular aynı anda işaretleniyor
 INK = 15                                     # şablondaki dolu işaretin gri değeri
 CLASSES = ("correct", "wrong_option", "multiple", "blank")
-KINDS = {                                    # tür -> (başlık, adım listesi); adım = taşma miktarı e (piksel)
+KINDS = {                                    # tür -> (başlık, adım listesi); adım, taşma miktarı e (piksel)
     "grow": ("Growing blob (all directions)", list(range(0, 61))),
     "shift": ("Sideways shift (towards the neighbouring option)", list(range(0, 61))),
     "vshift": ("Downward shift (towards the next row)", list(range(0, 66))),
@@ -46,7 +47,7 @@ KINDS = {                                    # tür -> (başlık, adım listesi)
 
 
 def _paint(draw, kind, cx, cy, e):
-    """(cx, cy) merkezli baloncuğa, taşma miktarı e (piksel) olan işareti çizer."""
+    """(cx, cy) merkezli baloncuğa, e piksel taşan bir işaret çizer."""
     r0 = C.BUBBLE_R - 2                                          # şablondaki normal dolu işaretin yarıçapı
     if kind == "grow":
         r = C.BUBBLE_R + e
@@ -58,7 +59,7 @@ def _paint(draw, kind, cx, cy, e):
     elif kind == "line5":
         draw.ellipse([cx - r0, cy - r0, cx + r0, cy + r0], fill=INK)
         draw.line([(cx, cy), (cx + C.BUBBLE_R + e, cy)], fill=INK, width=5)
-    elif kind == "linew":                                        # e = çizgi kalınlığı; çizgi komşunun merkezinden 8 px öteye uzanır
+    elif kind == "linew":                                        # e çizgi kalınlığı; çizgi komşunun merkezinden 8 px öteye uzanıyor
         draw.ellipse([cx - r0, cy - r0, cx + r0, cy + r0], fill=INK)
         draw.line([(cx, cy), (cx + C.OPT_STEP + 8, cy)], fill=INK, width=e)
     else:
@@ -66,7 +67,7 @@ def _paint(draw, kind, cx, cy, e):
 
 
 def run_step(kind, e, method="adaptive", base=None):
-    """Bir taşma miktarı için tüm vakaları okur. Döndürür (sınıf sayıları dict, spurious sayısı, spurious toplamı, vaka sayısı)."""
+    """Bir taşma miktarı için tüm vakaları okur. Döndürür: (sınıf sayıları dict, spurious sayısı, spurious toplamı, vaka sayısı)."""
     base = draw_sheet(None) if base is None else base
     counts = dict.fromkeys(CLASSES, 0)
     spur = spur_n = 0
@@ -114,7 +115,7 @@ def run_all(methods=("adaptive", "otsu"), kinds=None, verbose=True):
 
 
 def thresholds(rows):
-    """Her (yöntem, tür) için: ilk bozulma, %50 altına düşme, baskın bozulma sınıfı, ilk 'spurious'."""
+    """Her (yöntem, tür) için ilk bozulmayı, yüzde 50'nin altına düşüşü, baskın bozulma sınıfını ve ilk "spurious"u bulur."""
     out = []
     for method in sorted({r["method"] for r in rows}):
         for kind in KINDS:

@@ -1,11 +1,11 @@
-"""Aşama 2 deneyleri: parametre seçimi + alternatiflerin karşılaştırması + nicel ölçümler.
+"""Kenar tespiti deneyleri: parametre seçimi + alternatiflerin karşılaştırması + nicel ölçümler.
 
 Çalıştırma (proje klasöründen):   python -m src.experiments_stage2
 Çıktılar:  outputs/stage2_*.png (altyazılı şekiller), outputs/stage2_metrics.csv,
            outputs/stage2_results.md (rapora konacak tablolar)
 
 Kenar/morfoloji algoritmaları src/edges.py ve src/morphology.py'den gelir (elle yazıldı).
-matplotlib yalnızca ŞEKİL ÇİZMEK için, PIL yalnızca sentetik test görüntüsü çizmek için kullanılır.
+matplotlib'i sadece şekil çizmek için, PIL'i sadece sentetik test görüntüsünü çizmek için kullanıyoruz.
 """
 import csv
 import glob
@@ -24,23 +24,21 @@ from . import edges as E
 from . import morphology as M
 
 OUT = "outputs"
-MAX_SIDE = 640            # deneylerde fotoğraflar en uzun kenarı ~640 piksel olacak şekilde küçültülür
+MAX_SIDE = 640            # deneylerde fotoğrafları en uzun kenarı yaklaşık 640 piksel olacak şekilde küçültüyoruz
 os.makedirs(OUT, exist_ok=True)
 
 
-# ==========================================================================
-# Ölçütler
-# ==========================================================================
+# --- Ölçütler ---
 def edge_density(b):
     """Kenar piksellerinin tüm piksellere oranı (çok yüksek = gürültü, çok düşük = kenar kaçırma)."""
     return float(b.mean())
 
 
 def isolated_fraction(b):
-    """Hiç 8-komşusu kenar olmayan (tek başına) kenar piksellerinin oranı = gürültü göstergesi."""
+    """Hiç 8-komşusu kenar olmayan (tek başına kalmış) kenar piksellerinin oranı; gürültünün göstergesi."""
     se = M.structuring_element("square", 3)
     n = M.dilate(b, se).astype(np.int64)
-    # komşu sayısı: 3x3 toplam - kendisi
+    # komşu sayısı = 3x3 toplam eksi kendisi
     h, w = b.shape
     p = np.pad(b.astype(np.int64), 1)
     s = sum(p[1 + dy:1 + dy + h, 1 + dx:1 + dx + w] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) - b
@@ -49,8 +47,8 @@ def isolated_fraction(b):
 
 
 def thick_fraction(b):
-    """3x3'lük dolu bloğun içinde kalan kenar pikselleri oranı = kenarın 'kalınlık' göstergesi.
-    İnce (1-2 px) çizgide ~0; kalın bantta yüksek."""
+    """3x3'lük dolu bloğun içinde kalan kenar piksellerinin oranı; kenarın ne kadar kalın olduğunu gösteriyor.
+    İnce (1-2 px) çizgide sıfıra yakın, kalın bantta yüksek çıkıyor."""
     tot = b.sum()
     if not tot:
         return 0.0
@@ -58,9 +56,9 @@ def thick_fraction(b):
 
 
 def border_scores(pred, gt, tol=2):
-    """Sentetik test için: pred (tahmin) ile gt (gerçek sınır) karşılaştırması.
-    tol piksel toleransıyla  precision / recall / F1  (kenar eşleştirme).
-    Tolerans bölgesi morfolojideki elle yazdığımız dilation ile üretilir."""
+    """Sentetik test için tahmini (pred) gerçek sınırla (gt) karşılaştırır.
+    tol piksel toleransıyla precision / recall / F1 hesaplıyor (kenar eşleştirme).
+    Tolerans bölgesini morfolojideki kendi yazdığımız dilation ile üretiyoruz."""
     se = M.structuring_element("square", 2 * tol + 1)
     gt_zone = M.dilate(gt, se)
     pred_zone = M.dilate(pred, se)
@@ -73,9 +71,9 @@ def border_scores(pred, gt, tol=2):
 
 
 def gap_count(pred, path_xy, tol=1):
-    """Gerçek sınır boyunca sıralı noktalar (path_xy) üzerinde kaç tane KOPUKLUK var?
-    Nokta, tol piksel içinde bir kenar pikseli varsa 'kapsanmış' sayılır;
-    ardışık kapsanmamış noktalar tek bir kopukluk."""
+    """Gerçek sınır boyunca sıralı noktalarda (path_xy) kaç tane kopukluk var?
+    Bir noktanın tol piksel içinde bir kenar pikseli varsa o nokta "kapsanmış" sayılıyor;
+    art arda kapsanmamış noktalar tek bir kopukluk oluyor."""
     zone = M.dilate(pred, M.structuring_element("square", 2 * tol + 1))
     cov = np.array([zone[y, x] > 0 for x, y in path_xy])
     gaps = 0
@@ -87,12 +85,10 @@ def gap_count(pred, path_xy, tol=1):
     return gaps, float(cov.mean())
 
 
-# ==========================================================================
-# Sentetik test görüntüsü (gerçek kenar konumu BİLİNİYOR)
-# ==========================================================================
+# --- Sentetik test görüntüsü (gerçek kenar konumunu biliyoruz) ---
 def make_synthetic(seed=0, w=480, h=360, content=False, shadow=True, noise=8.0, low_contrast=False,
                    weak_top=0.0):
-    """Eğik duran bir 'kâğıt' (dörtgen) + koyu zemin + gürültü + yumuşak gölge.
+    """Eğik duran bir "kâğıt" (dörtgen), koyu zemin, gürültü ve yumuşak bir gölge çizer.
     Döndürür: gri görüntü, gerçek sınır haritası (0/1), sınır boyunca sıralı noktalar."""
     rs = np.random.RandomState(seed)
     quad = [(70, 50), (410, 70), (390, 310), (50, 285)]
@@ -101,7 +97,7 @@ def make_synthetic(seed=0, w=480, h=360, content=False, shadow=True, noise=8.0, 
     mask = (np.asarray(mask_img) > 0)
     bg, paper = (120.0, 175.0) if low_contrast else (70.0, 225.0)
     img = np.where(mask, paper, bg)
-    if content:                                           # kâğıdın üstünde balon/yazı benzeri koyu şekiller
+    if content:                                           # kâğıdın üstünde baloncuk ya da yazı gibi duran koyu şekiller
         c = Image.fromarray(img.astype(np.uint8))
         d = ImageDraw.Draw(c)
         for i in range(12):
@@ -111,18 +107,18 @@ def make_synthetic(seed=0, w=480, h=360, content=False, shadow=True, noise=8.0, 
         img = np.asarray(c).astype(np.float64)
         img = np.where(mask, img, bg)
     if weak_top:                                          # üst kenarın bir kısmında zemin kâğıda yakın parlaklıkta
-        yy, xx = np.mgrid[0:h, 0:w]                       # (parlak bir yansıma/ışık lekesi): kenar zayıflar, kopar
+        yy, xx = np.mgrid[0:h, 0:w]                       # (parlak bir yansıma ya da ışık lekesi gibi): kenar zayıflıyor, kopuyor
         patch = float(weak_top) * np.exp(-(((xx - 235) / 55.0) ** 2 + ((yy - 52) / 30.0) ** 2))
         img = img + np.where(mask, 0.0, patch)
-    if shadow:                                            # soldan sağa yumuşak aydınlık değişimi
+    if shadow:                                            # soldan sağa yumuşak bir aydınlık değişimi
         xs = np.linspace(0.78, 1.05, w)[None, :]
         img = img * xs
     img = img + rs.normal(0, noise, img.shape)
     img = np.clip(img, 0, 255)
-    # gerçek sınır: maskenin iç sınırı (kendisi 1, 4-komşularından biri 0)
+    # gerçek sınır: maskenin iç sınırı (kendisi 1, 4 komşusundan biri 0)
     p = np.pad(mask, 1)
     inner = mask & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
-    # sıralı sınır noktaları: köşeler arası doğru parçaları boyunca örnekle
+    # sıralı sınır noktaları: köşeler arasındaki doğru parçaları boyunca örnekliyoruz
     path = []
     for k in range(4):
         (x0, y0), (x1, y1) = quad[k], quad[(k + 1) % 4]
@@ -132,9 +128,7 @@ def make_synthetic(seed=0, w=480, h=360, content=False, shadow=True, noise=8.0, 
     return img, inner.astype(np.uint8), path
 
 
-# ==========================================================================
-# Yardımcılar
-# ==========================================================================
+# --- Yardımcılar ---
 def load_small(path):
     return P.shrink(P.load_gray(path), MAX_SIDE)
 
@@ -165,9 +159,7 @@ def caption(fig, text):
     fig.text(0.5, -0.02, text, ha="center", va="top", fontsize=8, wrap=True)
 
 
-# ==========================================================================
-# Deney 1: sentetik, parametre taraması (sigma x eşik x NMS)
-# ==========================================================================
+# --- Deney 1: sentetik, parametre taraması (sigma x eşik x NMS) ---
 SIGMAS = [0, 1, 1.5, 2, 3]
 THRS = ["otsu", ("rel", 0.1), ("rel", 0.2), ("rel", 0.3)]
 
@@ -199,9 +191,7 @@ def mean_by(rows, keys, val):
     return {k: float(np.mean(v)) for k, v in groups.items()}
 
 
-# ==========================================================================
-# Deney 2: sentetik, morfoloji (kopukluk kapatma / gürültü silme)
-# ==========================================================================
+# --- Deney 2: sentetik, morfoloji (kopukluk kapatma / gürültü silme) ---
 MORPH_VARIANTS = {
     "yok": lambda b: b,
     "closing kare3": lambda b: M.closing(b, M.structuring_element("square", 3)),
@@ -218,20 +208,20 @@ MORPH_VARIANTS = {
 
 
 MORPH_SETTINGS = {
-    # ad: (sigma, eşik, gürültü std) -> iyi ayarlı: kenar haritası zaten temiz; zayıf ayarlı: gürültüye açık
+    # ad: (sigma, eşik, gürültü std). İyi ayarda kenar haritası zaten temiz, zayıf ayarda gürültüye açık
     "iyi ayarlı (σ=2, rel 0.3, gürültü 14)": (2, ("rel", 0.3), 14.0),
     "gürültüye açık (σ=1, rel 0.15, gürültü 30)": (1, ("rel", 0.15), 30.0),
 }
 
 
 def exp_synthetic_morph():
-    """Kenar haritasında kopukluk/gürültü düzeltme testi.
-    Zorlu görüntü: üst kenarın bir bölümünde ışık lekesi (kenar zayıf -> eşiklemede kopar) + gürültü.
-    İki ayar (temiz / gürültüye açık) x iki başlangıç haritası (KALIN: NMS yok, İNCE: NMS var)."""
+    """Kenar haritasındaki kopuklukları ve gürültüyü düzeltme testi.
+    Zor bir görüntü kullanıyoruz: üst kenarın bir kısmında ışık lekesi var (kenar zayıf, eşiklemede kopuyor) ve gürültü var.
+    İki ayar (temiz / gürültüye açık) ve iki başlangıç haritası deniyoruz (kalın: NMS yok, ince: NMS var)."""
     rows = []
     for sname, (sigma, thr, noise) in MORPH_SETTINGS.items():
         for seed in range(12):
-            amp = (95.0, 105.0, 115.0)[seed % 3]            # üç farklı zayıflık -> farklı kopukluk boyları
+            amp = (95.0, 105.0, 115.0)[seed % 3]            # üç farklı zayıflık, böylece farklı kopukluk boyları çıkıyor
             img, gt, path = make_synthetic(seed=seed, content=False, noise=noise, weak_top=amp)
             for base_name, nms in (("kalın", False), ("ince/NMS", True)):
                 b0, _, _ = run_edges(img, sigma, thr, nms)
@@ -246,7 +236,7 @@ def exp_synthetic_morph():
 
 
 def exp_real_morph(photos, sigma=1.5):
-    """Gerçek fotoğraflarda: Otsu kenar haritasına (NMS'siz, σ=sigma) morfoloji varyantları uygula."""
+    """Gerçek fotoğraflarda Otsu kenar haritasına (NMS'siz, σ=sigma) morfoloji varyantlarını uygular."""
     rows = []
     for p in photos:
         img = load_small(p)
@@ -258,9 +248,7 @@ def exp_real_morph(photos, sigma=1.5):
     return rows
 
 
-# ==========================================================================
-# Deney 3: gerçek fotoğraflar (14 adet)
-# ==========================================================================
+# --- Deney 3: gerçek fotoğraflar (14 adet) ---
 def exp_real(photos, sigma, thr, nms):
     rows, maps = [], {}
     for p in photos:
@@ -276,9 +264,7 @@ def exp_real(photos, sigma, thr, nms):
 
 
 
-# ==========================================================================
-# Bağlantılılık ölçüsü (gerçek fotoğraflar): 8-komşuluklu bağlı bileşenler (elle yazılmış BFS)
-# ==========================================================================
+# --- Bağlantılılık ölçüsü (gerçek fotoğraflarda): 8 komşuluklu bağlı bileşenler (elle yazdığımız BFS ile) ---
 def component_sizes(b):
     from collections import deque
     h, w = b.shape
@@ -301,7 +287,7 @@ def component_sizes(b):
 
 
 def exp_real_connectivity(photos, sigma=1.5):
-    """Kâğıt çerçevesi kopuk mu? Varyant başına: kenar piksel sayısı, en büyük bileşen (px), >=20 px bileşen sayısı."""
+    """Kâğıt çerçevesi kopuk mu? Her varyant için kenar piksel sayısı, en büyük bileşen (px) ve 20 pikselden büyük bileşen sayısı."""
     variants = {
         "kalın (NMS yok)": (False, None),
         "ince (NMS), closing yok": (True, None),

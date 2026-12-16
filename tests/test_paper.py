@@ -1,4 +1,4 @@
-"""Kâğıt köşesi bulma testleri (görev #14–#17). Çalıştırma: python -m tests.test_paper"""
+"""Kâğıt köşesi bulma testleri. Çalıştırma: python -m tests.test_paper"""
 import numpy as np
 
 from src import contours as K
@@ -25,13 +25,13 @@ def test_order_is_tl_tr_br_bl_for_several_poses():
              np.array([[60, 140], [590, 60], [600, 740], [40, 700]], float)]             # güçlü perspektif
     for i, t in enumerate(poses):
         c = PP.find_paper_corners(make_photo(t))
-        # Tam eksen hizalı (i=1) keskin kenar piksel sınırına oturur: NMS tepe konumu yarım piksel (küçültülmüş) kayar,
-        # bilinen sınırlama; eğik kenarlarda faz rastgele olduğundan hata ~0.1 px. İnce hizalama (register.py) bunu zaten giderir.
+        # Eksenlere tam hizalı (i=1) keskin bir kenar piksel sınırına oturuyor: NMS tepesi (küçültülmüş görüntüde) yarım piksel kayıyor.
+        # Bu bilinen bir sınırlama; eğik kenarlarda faz rastgele olduğu için hata yaklaşık 0.1 px kalıyor. İnce hizalama (register.py) bunu zaten gideriyor.
         assert err(c, t).max() < (2.0 if i == 1 else 0.8), (err(c, t), t)
 
 
 def test_large_image_scaled_back():
-    """Büyük fotoğraf küçültülerek işlenir; köşeler orijinal koordinatta dönmeli (blok merkezi düzeltmesi dahil)."""
+    """Büyük fotoğraf küçültülerek işleniyor; köşeler yine orijinal koordinatta dönmeli (blok merkezi düzeltmesi dahil)."""
     t = TRUE * 3.0 + 10
     img = make_photo(t, shape=(2400, 1920))
     d = PP.detect_paper(img)
@@ -40,7 +40,7 @@ def test_large_image_scaled_back():
 
 
 def test_refinement_beats_hull_quad_on_rounded_noise():
-    """Zarf dörtgeni gürültüde dışa kayar; çizgi uydurma gerçek köşeye daha yakın olmalı (ortalama)."""
+    """Zarf dörtgeni gürültüde dışarı kayıyor; çizgi uydurma ortalamada gerçek köşeye daha yakın olmalı."""
     e_hull, e_ref = [], []
     for seed in range(4):
         img = make_photo(TRUE, noise=6.0, seed=seed)
@@ -51,7 +51,7 @@ def test_refinement_beats_hull_quad_on_rounded_noise():
 
 
 def test_refine_corners_recovers_exact_lines():
-    """4 doğru üstündeki noktalardan (+ aykırı değerler) köşeler tam bulunur."""
+    """4 doğrunun üstündeki noktalardan (aykırı değerler de eklenmiş) köşeler tam bulunmalı."""
     quad = np.array([[20.0, 30], [220, 20], [230, 300], [10, 310]])
     pts = []
     for i in range(4):
@@ -65,7 +65,7 @@ def test_refine_corners_recovers_exact_lines():
 
 
 def test_refine_ignores_rounded_corner_points():
-    """Köşeler yuvarlak/bozuk olsa da (kenarın uçlarındaki ilk/son %10 kullanılmaz) doğrular gerçek kenarı izler."""
+    """Köşeler yuvarlak ya da bozuk olsa bile (kenarın uçlarındaki ilk ve son yüzde 10 kullanılmıyor) doğrular gerçek kenarı izlemeli."""
     quad = np.array([[20.0, 30], [220, 20], [230, 300], [10, 310]])
     pts = []
     for i in range(4):
@@ -83,7 +83,7 @@ def test_quad_checks():
     ok, _ = PP._quad_checks(TRUE, shape)
     assert ok
     full = np.array([[0, 0], [639, 0], [639, 799], [0, 799]], float)
-    assert not PP._quad_checks(full, shape)[0]                                           # tüm görüntü
+    assert not PP._quad_checks(full, shape)[0]                                           # bütün görüntü
     small = np.array([[10, 10], [50, 10], [50, 50], [10, 50]], float)
     assert not PP._quad_checks(small, shape)[0]                                          # çok küçük
     bow = np.array([[100, 100], [500, 100], [150, 500], [450, 500]], float)             # kelebek (dışbükey değil)

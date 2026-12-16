@@ -1,8 +1,8 @@
-"""Okuma ve notlandırma — görev #28 (ve #24–#27'yi birleştiren okuma yolu). Elle yazıldı (NumPy).
+"""Okuma ve notlandırma (NumPy ile elle yazıldı).
 
 read_sheet : düzleştirilmiş gri sayfa -> ikilileştir -> 20x5 doluluk matrisi -> her soru için karar
-grade      : cevaplar + durumlar + cevap anahtarı -> doğru / yanlış / boş / geçersiz sayıları, puan
-Puan: her doğru cevap 1 puan (yanlış, boş ve geçersiz = 0); toplam NUM_QUESTIONS üzerinden, ayrıca yüzde.
+grade      : cevaplar + durumlar + cevap anahtarı -> doğru / yanlış / boş / geçersiz sayıları ve puan
+Puanlama: her doğru cevap 1 puan (yanlış, boş ve geçersiz 0 puan); toplam NUM_QUESTIONS üzerinden, bir de yüzde veriyoruz.
 """
 import csv
 
@@ -16,7 +16,7 @@ CORRECT, WRONG, BLANK, INVALID = "correct", "wrong", "blank", "invalid"
 
 
 def read_binary(flat, method=None, size=61, c=0.15, t=None):
-    """Düz gri sayfa -> ikili görüntü. 'otsu' eşiği yalnızca cevap alanından hesaplanır (çerçeve/başlık eşiği bozmasın)."""
+    """Düz gri sayfa -> ikili görüntü. 'otsu' eşiğini sadece cevap alanından hesaplıyoruz ki çerçeve ve başlık eşiği bozmasın."""
     method = C.BINARIZE_METHOD if method is None else method
     if method == "otsu":
         return Bz.binarize(flat, "otsu", t=t, mask=Bu.answer_area_mask(flat.shape))
@@ -35,7 +35,7 @@ def grade(answers, statuses, key=None):
     """Cevapları anahtarla karşılaştırır.
     answers : 20 str ('' boş, 'B' tek, 'CD' çoklu); statuses: Bu.SINGLE / Bu.BLANK / Bu.MULTIPLE
     Döndürür: dict(per_question, correct, wrong, blank, invalid, score, max_score, percent)
-      boş -> BLANK; çoklu işaret -> INVALID (puan yok); tek işaret: anahtarla aynıysa CORRECT, değilse WRONG."""
+      Boş soru BLANK, çoklu işaret INVALID (puan yok); tek işaret anahtarla aynıysa CORRECT, değilse WRONG."""
     key = C.ANSWER_KEY if key is None else key
     if len(answers) != len(key) or len(statuses) != len(key):
         raise ValueError("answers, statuses and key must have the same length")
@@ -54,7 +54,7 @@ def grade(answers, statuses, key=None):
 
 
 def format_report(res, answers=None, key=None):
-    """İnsan okuyabilir sonuç metni."""
+    """Sonucu insanın okuyabileceği bir metne çevirir."""
     key = C.ANSWER_KEY if key is None else key
     L = [f"Correct: {res['correct']}  Wrong: {res['wrong']}  Blank: {res['blank']}  Invalid (multiple marks): {res['invalid']}",
          f"Score: {res['score']} / {res['max_score']}  ({res['percent']:.0f}%)"]
@@ -66,13 +66,13 @@ def format_report(res, answers=None, key=None):
 
 
 def grade_sheet(flat, key=None, **kw):
-    """Uçtan uca (düz sayfa -> puan): (result, answers, statuses, matrix, binary)."""
+    """Baştan sona (düz sayfa -> puan): (result, answers, statuses, matrix, binary) döndürür."""
     answers, statuses, matrix, binary = read_sheet(flat, **kw)
     return grade(answers, statuses, key), answers, statuses, matrix, binary
 
 
 def load_ground_truth(path="data/ground_truth.csv"):
-    """CSV -> {foto_adı(.jpg'siz): [20 str]}; boş hücre = boş cevap, 'CD' = çift işaret."""
+    """CSV'yi okur -> {foto_adı(.jpg'siz): [20 str]}; boş hücre boş cevap, 'CD' çift işaret demek."""
     gt = {}
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
@@ -81,13 +81,13 @@ def load_ground_truth(path="data/ground_truth.csv"):
 
 
 def compare_with_ground_truth(answers, truth):
-    """Okunan cevap listesi ile elle girilmiş doğru cevapları soru bazında karşılaştırır. Döndürür: (eşleşme listesi, doğruluk 0..1)."""
+    """Okunan cevapları elle girdiğimiz doğru cevaplarla soru soru karşılaştırır. Döndürür: (eşleşme listesi, doğruluk 0..1)."""
     ok = ["".join(sorted(a)) == t for a, t in zip(answers, truth)]
     return ok, float(np.mean(ok))
 
 
 if __name__ == "__main__":
-    # Kullanım: python -m src.grade outputs/flat/sheetD_flat_flat.png   (düzleştirilmiş 850x1100 sayfayı okuyup notlandırır)
+    # Kullanım: python -m src.grade outputs/flat/sheetD_flat_flat.png   (düzleştirilmiş 850x1100 sayfayı okuyup notlandırıyor)
     import sys
     from .alignment import load_gray_png
     if len(sys.argv) != 2:

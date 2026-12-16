@@ -1,12 +1,13 @@
-"""Aşama 7 deneyleri (#23): düzleştirilmiş görüntüyü kaydet + şablonla hizayı ölç.
+"""Düzleştirilmiş görüntüyü kaydedip şablonla hizasını ölçen deneyler.
 
 Çalıştırma (proje klasöründen):  python -m src.experiments_stage7      (~1-2 dk)
 Çıktılar: outputs/flat/<foto>_flat.png (850x1100), outputs/stage7_*.csv, outputs/stage7_fig*.png (altyazılı), outputs/stage7_results.md
 
-A) DOĞRULAMA (sentetik): kusursuz şablondan bilinen homografiyle "fotoğraf" üretilir, köşelere bilinen hata eklenir;
-   ölçülen kayma, geometriden hesaplanan GERÇEK kaymayla karşılaştırılır -> ölçüm aracının kendisi sınanır.
-B) GERÇEK FOTOĞRAFLAR (14): kaba demo köşeleriyle (Aşama 2 uç noktaları; Roujina'nın #14–#16'sı yerine geçmez) düzleştir, kaydet, hizayı ölç.
-Hazır görüntü işleme fonksiyonu yok; matplotlib yalnızca çizim, PIL yalnızca dosya okuma/yazma içindir.
+A) Doğrulama (sentetik): kusursuz şablondan bilinen bir homografiyle "fotoğraf" üretiyoruz, köşelere bilinen bir hata ekliyoruz;
+   ölçülen kaymayı geometriden hesaplanan gerçek kaymayla karşılaştırıyoruz. Yani ölçüm aracının kendisini sınıyoruz.
+B) Gerçek fotoğraflar (14): kaba demo köşeleriyle (kenar haritasındaki uç noktalar, gerçek köşe bulucunun yerini tutmuyor)
+   düzleştirip kaydediyoruz ve hizayı ölçüyoruz.
+Hazır görüntü işleme fonksiyonu yok; matplotlib sadece çizim, PIL sadece dosya okuma ve yazma için.
 """
 import csv
 import glob
@@ -38,12 +39,10 @@ TEMPLATE = np.asarray(Image.open("data/template_filled.png").convert("L"), dtype
 CEN = A.all_bubble_centers()
 
 
-# --------------------------------------------------------------------------
-# A) Doğrulama
-# --------------------------------------------------------------------------
+# --- A) Doğrulama ---
 def true_offsets(quad, quad_used):
-    """Köşeler `quad` yerine `quad_used` verilince şablon baloncuğunun düz görüntüde GERÇEKTE göründüğü yer - beklenen yer.
-    flat(x) = photo(Hd^-1 x) ve photo(p) şablonda H p'yi gösterir -> b şablon konumu x = Hd H^-1 b'de görünür."""
+    """Köşeler `quad` yerine `quad_used` olarak verilince şablon baloncuğunun düz görüntüde gerçekte göründüğü yerle beklenen yer arasındaki fark.
+    flat(x) = photo(Hd^-1 x) ve photo(p) şablonda H p'yi gösteriyor, yani şablondaki b konumu x = Hd H^-1 b noktasında görünüyor."""
     H = Hm.compute_homography(quad, PAPER)
     Hd = Hm.compute_homography(quad_used, PAPER)
     pos = Hm.apply_homography(Hd, Hm.apply_homography(Hm.invert_homography(H), CEN))
@@ -70,9 +69,7 @@ def exp_validation(sigmas=(0, 1, 2, 3, 5, 8), trials=4, seed=7):
     return rows
 
 
-# --------------------------------------------------------------------------
-# B) Gerçek fotoğraflar
-# --------------------------------------------------------------------------
+# --- B) Gerçek fotoğraflar ---
 def exp_real(photos):
     rows, store = [], {}
     for p in photos:
@@ -80,7 +77,7 @@ def exp_real(photos):
         native, c, _ = native_corners(p)
         flat = W.warp_perspective(native, c, prefilter="auto")
         path = A.save_gray(flat, f"{FLAT_DIR}/{name}_flat.png")
-        back = A.load_gray_png(path)                                     # kaydedilen dosyadan oku: kayıt sonrası da ölçülür
+        back = A.load_gray_png(path)                                     # kaydedilen dosyadan okuyoruz, böylece kayıttan sonraki hali de ölçülüyor
         t = time.time(); rep, off, ncc, edge = A.check_alignment(back, BLANK); dt = time.time() - t
         rows.append(dict(photo=name, saved=os.path.basename(path), mean_px=rep["mean_px"], max_px=rep["max_px"],
                          frac_ok_3px=rep["frac_ok"], frac_within_6px=rep["frac_near"], valid_frac=rep["valid_frac"],

@@ -1,11 +1,11 @@
-"""Aşama 9 deneyleri (#29–#31): uçtan uca doğruluk, parametre duyarlılığı, zor durumlar (stres testleri).
+"""Baştan sona doğruluk, parametre duyarlılığı ve zor durumlar (stres testleri) deneyleri.
 
-Çalıştırma (proje klasöründen), bölümler ayrı çalışır ve CSV'ye yazar; `report` hepsini birleştirir:
+Çalıştırma (proje klasöründen). Bölümler ayrı çalışıp CSV'ye yazıyor, `report` hepsini birleştiriyor:
     python -m src.experiments_stage9 e2e        # 14 fotoğraf, varsayılan ayarlarla uçtan uca            (~1 dk)
     python -m src.experiments_stage9 params     # σ / closing / NMS / eşik duyarlılığı                    (~6 dk)
     python -m src.experiments_stage9 stress     # sentetik bozulmalar (gürültü, bulanıklık, ışık, ...)    (~5 dk)
     python -m src.experiments_stage9 report     # outputs/stage9_results.md + şekiller
-Not: parametre ayarı ve stres testleri aynı 14 fotoğrafla yapılır; bağımsız test seti yoktur (raporda belirtilmeli).
+Not: parametre ayarını ve stres testlerini aynı 14 fotoğrafla yaptık; bağımsız test setimiz yok (raporda da yazıyor).
 """
 import csv
 import glob
@@ -62,9 +62,7 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-# ==========================================================================
-# 1) Uçtan uca (varsayılan ayarlar)
-# ==========================================================================
+# --- 1) Uçtan uca (varsayılan ayarlar) ---
 def exp_e2e(method=None):
     method = method or C.BINARIZE_METHOD
     rows = []
@@ -86,9 +84,7 @@ def exp_e2e(method=None):
     return rows
 
 
-# ==========================================================================
-# 2) Parametre duyarlılığı
-# ==========================================================================
+# --- 2) Parametre duyarlılığı ---
 EDGE_CONFIGS = [
     ("σ=1.0", dict(EDGE_SIGMA=1.0)), ("σ=1.5 (varsayılan)", dict()), ("σ=2.0", dict(EDGE_SIGMA=2.0)),
     ("σ=3.0", dict(EDGE_SIGMA=3.0)), ("σ=4.0", dict(EDGE_SIGMA=4.0)),
@@ -99,7 +95,7 @@ EDGE_CONFIGS = [
 
 
 class patched:
-    """config değerlerini geçici değiştirir (paper.edge_image her çağrıda config'i okur)."""
+    """config değerlerini geçici olarak değiştirir (paper.edge_image her çağrıda config'i okuyor)."""
     def __init__(self, **kw): self.kw, self.old = kw, {}
     def __enter__(self):
         for k, v in self.kw.items():
@@ -110,7 +106,7 @@ class patched:
 
 def exp_params(full=True):
     base = {}
-    for p in PHOTOS:                                              # varsayılan köşeler (fark için referans)
+    for p in PHOTOS:                                              # varsayılan köşeler (farkı ölçmek için referans)
         base[name_of(p)] = PP.find_paper_corners(P.load_gray(p))
     rows = []
     for label, kw in EDGE_CONFIGS:
@@ -139,7 +135,7 @@ def exp_params(full=True):
 
 
 def exp_threshold_sweep():
-    """Düzleştirilmiş ve ince hizalanmış sayfalarda doluluk matrisleri sabit; eşik / rel / ikilileştirme yöntemi değişir."""
+    """Düzleştirilmiş ve ince hizalanmış sayfalarda doluluk matrisleri sabit kalıyor; eşik, rel ve ikilileştirme yöntemi değişiyor."""
     mats, truths = {}, {}
     flats = {}
     for p in PHOTOS:
@@ -155,7 +151,7 @@ def exp_threshold_sweep():
                 err += sum("".join(sorted(a)) != x for a, x in zip(ans, truths[n]))
             rows.append(dict(t_fill=t, rel=rel, errors=err, acc=1 - err / (20 * len(mats))))
     write_csv(rows, f"{OUT}/stage9_threshold_sweep.csv")
-    # işaretli / işaretsiz oran dağılımı
+    # işaretli ve işaretsiz şıkların oran dağılımı
     marked, unmarked = [], []
     for n, m in mats.items():
         for q in range(20):
@@ -178,9 +174,7 @@ def exp_threshold_sweep():
     return rows, dist, meth
 
 
-# ==========================================================================
-# 3) Stres testleri (sentetik bozulma)
-# ==========================================================================
+# --- 3) Stres testleri (sentetik bozulma) ---
 BASES = ["sheetD_flat", "sheetB_left_tilt", "sheetF_tilt_shadow"]
 
 
@@ -195,13 +189,13 @@ def salt_pepper(img, frac, seed=0):
 
 
 def shadow(img, strength):
-    """Soldan sağa doğrusal gölge: çarpan 1 -> (1-strength)."""
+    """Soldan sağa doğrusal gölge: çarpan 1'den (1-strength)'e iniyor."""
     h, w = img.shape
     return img * (1 - strength * np.linspace(0, 1, w))[None, :]
 
 
 def occlude_corner(img, corner="br", frac=0.12):
-    """Kâğıdın bir köşesini koyu dikdörtgenle (parmak/nesne) kapat. Dikdörtgen kâğıt köşesine denk gelen görüntü bölgesine konur."""
+    """Kâğıdın bir köşesini koyu bir dikdörtgenle (parmak ya da bir nesne gibi) kapatır. Dikdörtgen kâğıt köşesine denk gelen bölgeye konuyor."""
     h, w = img.shape
     out = img.copy()
     hh, ww = int(h * frac), int(w * frac)
@@ -212,7 +206,7 @@ def occlude_corner(img, corner="br", frac=0.12):
 
 
 def crop_paper(img, frac=0.25):
-    """Fotoğrafı üstten kırp: kâğıdın üst kenarı ve iki üst köşesi kadraj dışında kalır (cevap alanı yerinde kalır)."""
+    """Fotoğrafı üstten kırpar: kâğıdın üst kenarı ve iki üst köşesi kadraj dışında kalıyor (cevap alanı yerinde duruyor)."""
     h = img.shape[0]
     return img[int(h * frac):]
 
@@ -258,7 +252,7 @@ def exp_stress(method=None):
                 status, note = "kâğıt bulunamadı", str(e)[:80]
             except M.SheetMismatch as e:
                 status, note = "şablon eşleşmedi", str(e)[:80]
-            except Exception as e:                                  # beklenmeyen: raporda görünmeli
+            except Exception as e:                                  # beklenmeyen bir durum, raporda görünmeli
                 status, note = "BEKLENMEYEN HATA", f"{type(e).__name__}: {e}"[:80]
             rows.append(dict(base=base, degradation=label, status=status, read_acc=acc, exact=exact, seconds=time.time() - t, note=note))
             print("  stress", base, label, status, f"{acc:.3f}" if acc == acc else "-")
@@ -266,12 +260,10 @@ def exp_stress(method=None):
     return rows
 
 
-# ==========================================================================
-# 3b) Geometri taraması (sentetik: bilinen köşeler; gerçek fotoğraf yerine şablonun perspektifle çekilmiş hali)
-# ==========================================================================
+# --- 3b) Geometri taraması (sentetik: köşeler belli; gerçek fotoğraf yerine şablonun perspektifle "çekilmiş" hali) ---
 def pose(width_top=1.0, rot_deg=0.0, fill=0.8, shape=(1280, 960)):
-    """Kâğıt köşeleri: A4 oranında dörtgen, üst kenar `width_top` oranında daraltılmış (kuvvetli perspektif), `rot_deg` döndürülmüş.
-    `fill`: döndürülmüş dörtgenin sınır kutusunun kadraja oranı (en büyük yönde); kâğıt hep kadraj içinde kalır."""
+    """Kâğıt köşeleri: A4 oranında bir dörtgen, üst kenarı `width_top` oranında daraltılmış (güçlü perspektif) ve `rot_deg` kadar döndürülmüş.
+    `fill`: döndürülmüş dörtgenin sınır kutusunun kadraja oranı (en büyük yönde); kâğıt hep kadrajın içinde kalıyor."""
     h, w = shape
     pw, ph = 1.0 / 1.414, 1.0
     c = np.array([[-pw / 2 * width_top, -ph / 2], [pw / 2 * width_top, -ph / 2], [pw / 2, ph / 2], [-pw / 2, ph / 2]])
@@ -289,7 +281,7 @@ def exp_geometry(method=None):
     configs = ([("keystone", f"üst/alt genişlik = {r:.2f}", dict(width_top=r)) for r in (1.0, 0.85, 0.7, 0.55, 0.4)]
                + [("dönme", f"{a}°", dict(rot_deg=a)) for a in (0, 10, 20, 30, 45, 60, 90, 135, 180)]
                + [("kadraj", f"kâğıt kadrajın %{int(f * 100)}'i", dict(fill=f)) for f in (0.95, 0.6, 0.4, 0.3)])
-    truth = M.G.grade  # noqa: F841 (yalnızca okunabilirlik)
+    truth = M.G.grade  # noqa: F841 (sadece okunabilirlik için)
     rows = []
     from . import make_template as MT
     true_ans = ["" if a is None else "".join(sorted(a)) for a in MT.sample_answers()]
@@ -303,7 +295,7 @@ def exp_geometry(method=None):
             acc = float(np.mean(["".join(sorted(a)) == b for a, b in zip(res["answers"], true_ans)]))
             if acc < 1.0:
                 status = "yanlış okuma"
-            # köşe hatası: bulunan köşelerle gerçek köşeler (dönüş kaydırması dikkate alınarak en iyi eşleşme)
+            # köşe hatası: bulunan köşelerle gerçek köşeler arasında (dönüş kaydırması hesaba katılıp en iyi eşleşme alınıyor)
             e = min(np.hypot(*(np.roll(res["corners"], r, axis=0) - corners).T).max() for r in range(4))
             err = float(e)
         except PP.PaperNotFound as e_:
@@ -316,9 +308,7 @@ def exp_geometry(method=None):
     return rows
 
 
-# ==========================================================================
-# 4) Rapor
-# ==========================================================================
+# --- 4) Rapor ---
 def save(fig, name, cap):
     fig.text(0.5, 0.0, cap, ha="center", va="top", fontsize=8, color=INK, wrap=True)
     fig.savefig(f"{OUT}/{name}", dpi=130, bbox_inches="tight")
@@ -329,6 +319,12 @@ def save(fig, name, cap):
 def fig_stress(rows):
     labels = [d[0] for d in degradations()]
     cat = {"ok": 0, "yanlış okuma": 1, "kâğıt bulunamadı": 2, "şablon eşleşmedi": 2, "BEKLENMEYEN HATA": 3}
+    en = {"orijinal": "original", "gürültü σ=10": "noise σ=10", "gürültü σ=25": "noise σ=25", "gürültü σ=50": "noise σ=50", "tuz-biber %5": "salt-and-pepper 5%",
+          "bulanık σ=2": "blur σ=2", "bulanık σ=4": "blur σ=4", "bulanık σ=6": "blur σ=6", "karanlık ×0.5": "darkness ×0.5", "karanlık ×0.25": "darkness ×0.25",
+          "karanlık ×0.12": "darkness ×0.12", "parlak/soluk (kontrast ×0.4)": "washed out (contrast ×0.4)", "gölge %50": "shadow 50%", "gölge %80": "shadow 80%",
+          "düşük çözünürlük 480": "low resolution 480", "düşük çözünürlük 320": "low resolution 320", "düşük çözünürlük 200": "low resolution 200",
+          "90° döndürülmüş": "rotated 90°", "180° döndürülmüş": "rotated 180°", "köşe kapalı (nesne)": "corner covered (object)",
+          "üst kenar kadraj dışı (%25 kırpma)": "top edge out of frame (25% crop)", "kâğıt yok (düz doku)": "no paper (flat texture)"}
     fig, ax = plt.subplots(figsize=(7.2, 7.6))
     grid = np.zeros((len(labels), len(BASES)))
     txt = [["" for _ in BASES] for _ in labels]
@@ -336,21 +332,21 @@ def fig_stress(rows):
         i, j = labels.index(r["degradation"]), BASES.index(r["base"])
         grid[i, j] = cat[r["status"]]
         a = float(r["read_acc"])
-        txt[i][j] = f"%{100 * a:.0f}" if a == a else "hata mesajı"
+        txt[i][j] = f"{100 * a:.0f}%" if a == a else "error message"
     from matplotlib.colors import ListedColormap
     ax.imshow(grid, cmap=ListedColormap(["#d6f0e6", "#fde3c8", "#e1e1e1", "#f4b6b6"]), vmin=0, vmax=3, aspect="auto")
     for i in range(len(labels)):
         for j in range(len(BASES)):
             ax.text(j, i, txt[i][j], ha="center", va="center", fontsize=7, color=INK)
     ax.set_xticks(range(len(BASES))); ax.set_xticklabels([b.replace("sheet", "") for b in BASES], fontsize=8)
-    ax.set_yticks(range(len(labels))); ax.set_yticklabels(labels, fontsize=7.5)
+    ax.set_yticks(range(len(labels))); ax.set_yticklabels([en[l] for l in labels], fontsize=7.5)
     ax.xaxis.tick_top()
     for s in ax.spines.values(): s.set_visible(False)
-    ax.set_title("Stres testleri: okuma doğruluğu (yeşil = tüm sorular doğru; turuncu = yanlış okuma; gri = açık hata mesajı)", fontsize=8, color=INK, pad=22)
+    ax.set_title("Stress tests: reading accuracy (green = all questions correct; orange = wrong reading; grey = explicit error message)", fontsize=8, color=INK, pad=22)
     fig.tight_layout()
     save(fig, "stage9_fig1_stress.png",
-         "Şekil 1 — Sentetik bozulmalarda uçtan uca sonuç (3 fotoğraf × 22 durum). Gri hücre: program yanlış puan vermek yerine anlaşılır hata verdi (istenen davranış). "
-         "Turuncu hücre sessiz yanlış okumadır, en tehlikeli durumdur.")
+         "Figure 1 - End-to-end result under synthetic degradations (3 photographs × 22 cases). Grey cell: the program gave a clear error instead of a wrong score (desired behaviour). "
+         "An orange cell would be a silent misread, the most dangerous case.")
 
 
 def fig_threshold(sweep):
@@ -359,11 +355,11 @@ def fig_threshold(sweep):
         r = [x for x in sweep if abs(float(x["rel"]) - rel) < 1e-9]
         ax.plot([float(x["t_fill"]) for x in r], [100 * float(x["acc"]) for x in r], "-o", ms=3.5, color=c, label=f"rel = {rel}")
     ax.axvline(C.FILL_THRESHOLD, color=MUTED, ls=":", lw=1)
-    ax.set_xlabel("doluluk eşiği t_fill"); ax.set_ylabel("okuma doğruluğu (%)"); ax.set_ylim(90, 100.5)
+    ax.set_xlabel("fill threshold t_fill"); ax.set_ylabel("reading accuracy (%)"); ax.set_ylim(90, 100.5)
     ax.legend(fontsize=7, frameon=False); ax.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     save(fig, "stage9_fig2_threshold.png",
-         "Şekil 2 — İnce hizalanmış sayfalarda doluluk eşiğine duyarlılık (280 soru). Nokta çizgi = seçilen 0.40. Geniş düz bölge, sonucun eşiğe duyarsız olduğunu gösterir.")
+         "Figure 2 - Sensitivity to the fill threshold on finely registered pages (280 questions). Dotted line = chosen 0.40. The wide flat region shows the result is insensitive to the threshold.")
 
 
 def write_report():

@@ -1,7 +1,7 @@
 """Ön işleme testleri.  Çalıştırma (proje klasöründen):  python -m tests.test_preprocess
 
-NOT: scipy SADECE bu testte, kodumuzu bağımsız bir yöntemle doğrulamak için kullanılır.
-Asıl kod (src/preprocess.py) scipy kullanmaz.
+Not: scipy'ı sadece bu testte, kendi kodumuzu bağımsız bir yöntemle doğrulamak için kullanıyoruz.
+Asıl kod (src/preprocess.py) scipy kullanmıyor.
 """
 import time
 import numpy as np
@@ -22,34 +22,34 @@ def test_identity_kernel():
 
 
 def test_hand_computed():
-    """3x3 görüntü, 3x3 kernel; ortadaki piksel elle hesaplandı."""
+    """3x3 görüntü, 3x3 kernel; ortadaki pikseli elle hesapladık."""
     img = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]], dtype=float)
     k = np.array([[0, 1, 0], [1, 0, -1], [0, -1, 0]], dtype=float)
     out = P.convolve2d(img, k, "zero")
     # Çevrilmiş kernel: [[0,-1,0],[-1,0,1],[0,1,0]]
     # orta = -2 -4 +6 +8 = 8
     assert out[1, 1] == 8
-    # sol-üst köşe (zero padding): üst ve sol komşu görüntü dışında = 0
+    # sol üst köşe (zero padding): üst ve sol komşu görüntünün dışında, yani 0
     # -0 -0 +img(0,1) +img(1,0) = 2 + 4 = 6
     assert out[0, 0] == 6
 
 
 def test_sobel_sign_and_replicate():
-    """Soldan sağa artan görüntüde Gx pozitif olmalı (kenar yönü doğru mu?)."""
+    """Soldan sağa artan görüntüde Gx pozitif olmalı (kenar yönü doğru çıkıyor mu?)."""
     img = np.tile(np.arange(10, dtype=float) * 10, (6, 1))          # 0,10,...,90
     gx = np.array([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]], dtype=float)
-    # convolution kernel'i çevirdiği için Sobel'i çevrilmiş vermek gerek:
+    # convolution kernel'i çevirdiği için Sobel'i çevrilmiş vermemiz gerekiyor:
     out = P.convolve2d(img, gx[::-1, ::-1], "replicate")
     assert np.all(out[:, 1:-1] == 80)                                # 4*(20)=80 her yerde
-    assert np.all(out[:, 0] == 40) and np.all(out[:, -1] == 40)      # replicate kenarı yarıya düşer
+    assert np.all(out[:, 0] == 40) and np.all(out[:, -1] == 40)      # replicate kenarında değer yarıya düşüyor
 
 
 def test_constant_image_padding():
     img = np.full((8, 8), 100.0)
     box = np.ones((5, 5)) / 25
-    assert np.allclose(P.convolve2d(img, box, "replicate"), 100)     # replicate: değişmez
+    assert np.allclose(P.convolve2d(img, box, "replicate"), 100)     # replicate: değişmiyor
     z = P.convolve2d(img, box, "zero")
-    assert z[4, 4] == 100 and z[0, 0] < 100                          # zero: kenar kararır
+    assert z[4, 4] == 100 and z[0, 0] < 100                          # zero: kenar kararıyor
 
 
 def test_against_scipy():
@@ -57,7 +57,7 @@ def test_against_scipy():
     rs = np.random.RandomState(1)
     img = rs.rand(40, 53) * 255
     for shape in [(3, 3), (5, 5), (1, 7), (7, 1), (5, 3)]:
-        k = rs.rand(*shape)                                          # simetrik olmayan kernel
+        k = rs.rand(*shape)                                          # simetrik olmayan bir kernel
         ours_z = P.convolve2d(img, k, "zero")
         ours_r = P.convolve2d(img, k, "replicate")
         assert np.allclose(ours_z, ndimage.convolve(img, k, mode="constant", cval=0.0))
@@ -83,8 +83,8 @@ def test_separable_equals_2d():
 def test_blur_preserves_brightness_and_smooths():
     img = np.random.RandomState(3).rand(60, 60) * 255
     out = P.gaussian_blur(img, 2.0)
-    assert abs(out.mean() - img.mean()) < 3                           # ortalama parlaklık korunur
-    assert out.std() < img.std() / 2                                  # gürültü belirgin azalır
+    assert abs(out.mean() - img.mean()) < 3                           # ortalama parlaklık korunuyor
+    assert out.std() < img.std() / 2                                  # gürültü belirgin şekilde azalıyor
 
 
 def test_shrink():

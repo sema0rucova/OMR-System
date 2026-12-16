@@ -1,5 +1,5 @@
-"""Kontur/geometri testleri (görev #14, #15). Çalıştırma: python -m tests.test_contours
-scipy yalnızca bağımsız doğrulama için burada kullanılır; src/ içinde yok."""
+"""Kontur ve geometri testleri. Çalıştırma: python -m tests.test_contours
+scipy'ı sadece sonucu bağımsız bir yolla doğrulamak için burada kullanıyoruz, src/ içinde yok."""
 import itertools
 
 import numpy as np
@@ -10,7 +10,7 @@ from src import contours as K
 
 
 def same_partition(a, b):
-    """İki etiketleme aynı bölümlemeyi veriyor mu (etiket numaraları farklı olabilir)?"""
+    """İki etiketleme aynı bölümlemeyi veriyor mu? (etiket numaraları farklı olabilir)"""
     pairs = set(zip(a.ravel().tolist(), b.ravel().tolist()))
     return len({p[0] for p in pairs}) == len(pairs) == len({p[1] for p in pairs})
 
@@ -69,9 +69,9 @@ def test_hull_matches_scipy():
 
 def test_hull_degenerate():
     sq = np.array([[0, 0], [4, 0], [4, 4], [0, 4], [2, 2], [2, 0], [4, 2], [1, 1], [0, 0]], float)
-    assert hull_set(K.convex_hull(sq)) == {(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)}     # içteki ve doğrusal noktalar yok
+    assert hull_set(K.convex_hull(sq)) == {(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)}     # içteki ve aynı doğru üstündeki noktalar elenmiş
     assert len(K.convex_hull(np.array([[1.0, 1.0], [1.0, 1.0]]))) == 1
-    assert len(K.convex_hull(np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]]))) == 2             # hepsi doğrusal
+    assert len(K.convex_hull(np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 2.0]]))) == 2             # hepsi aynı doğru üzerinde
 
 
 def test_polygon_area_sign():

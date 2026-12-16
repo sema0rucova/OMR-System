@@ -1,10 +1,10 @@
-"""Uçtan uca OMR: fotoğraf -> puan.   Çalıştırma:  python -m src.main foto.jpg [seçenekler]
+"""Baştan sona OMR: fotoğraf -> puan.   Çalıştırma:  python -m src.main foto.jpg [seçenekler]
 
-Hat (#29): fotoğraf -> gri -> kenar -> morfoloji -> kâğıt köşeleri -> düzleştirme -> ince hizalama -> ikilileştirme
-           -> baloncuk doluluğu -> karar -> not. Her aşama kendi modülündedir; burada yalnızca sırayla çağrılır.
+Akış: fotoğraf -> gri -> kenar -> morfoloji -> kâğıt köşeleri -> düzleştirme -> ince hizalama -> ikilileştirme
+      -> baloncuk doluluğu -> karar -> not. Her adım kendi modülünde, burada sadece sırayla çağırıyoruz.
 
-Hata yönetimi: kâğıt bulunamazsa (`PaperNotFound`) veya sayfa şablonla eşleşmezse (`SheetMismatch`) anlaşılır bir mesajla
-çıkılır; sessizce yanlış puan üretilmez. Okuması belirsiz sorular (yarım dolu işaretler) ayrıca listelenir.
+Hata yönetimi: kâğıt bulunamazsa (`PaperNotFound`) ya da sayfa şablonla uyuşmazsa (`SheetMismatch`) anlaşılır bir
+mesajla çıkıyoruz; sessizce yanlış puan vermiyoruz. Okuması belirsiz sorular (yarım dolu işaretler) ayrıca listeleniyor.
 """
 import argparse
 import json
@@ -26,11 +26,11 @@ from . import warp as W
 from .paper import PaperNotFound
 
 TEMPLATE_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "template_blank.png")
-AMBIGUOUS_LO, AMBIGUOUS_HI = 0.20, 0.75          # en dolu şık bu aralıktaysa işaret yalnızca kısmen dolu: okuma belirsiz diye bildirilir (karar kuralından bağımsız uyarı)
+AMBIGUOUS_LO, AMBIGUOUS_HI = 0.20, 0.75          # en dolu şık bu aralıktaysa işaret yarım dolu demek, okuma belirsiz diye uyarıyoruz (karar kuralından bağımsız bir uyarı)
 
 
 class SheetMismatch(Exception):
-    """Kâğıt bulundu ama düzleştirilince baloncuk düzeni şablonla eşleşmiyor (yanlış form, çok bulanık, kırpılmış)."""
+    """Kâğıt bulundu ama düzleştirince baloncuk düzeni şablonla uyuşmuyor (yanlış form, çok bulanık ya da kırpılmış olabilir)."""
 
 
 def load_reference(path=TEMPLATE_PATH):
@@ -38,11 +38,12 @@ def load_reference(path=TEMPLATE_PATH):
 
 
 def choose_orientation(gray, corners, reference, accept_ncc=0.6, accept_valid=0.8, min_ncc=0.5):
-    """Köşelerin 4 döngüsel kaymasından hangisi şablonla eşleşiyor? (kâğıt yan/ters tutulmuş olabilir)
+    """Köşelerin 4 döngüsel kaymasından hangisi şablonla uyuşuyor? (kâğıt yan ya da ters tutulmuş olabilir)
 
-    Köşelerden kâğıdın hangi ucunun "üst" olduğu anlaşılmaz; 4 olasılığı denemek en sağlam çözümdür. Doğru yönde ham
-    düzleştirmede bile medyan NCC ≈ 0.8–0.9 ve geçerli baloncuk oranı 1.0; yanlış yönlerde ≈ 0.17 ve 0 (14 fotoğrafta ölçüldü).
-    Önce r=0 denenir; yeterliyse diğerlerine bakılmaz (hız). Döndürür: (corners_ordered, rotation, medyan NCC).
+    Sadece köşelere bakarak kâğıdın hangi ucunun "üst" olduğunu anlayamıyoruz; en sağlam çözüm 4 olasılığı da
+    denemek. Doğru yönde ham düzleştirmede bile medyan NCC yaklaşık 0.8-0.9 ve geçerli baloncuk oranı 1.0 çıkıyor,
+    yanlış yönlerde yaklaşık 0.17 ve 0 (14 fotoğrafta ölçtük). Önce r=0'ı deniyoruz, yeterliyse diğerlerine
+    bakmıyoruz (hız için). Döndürür: (corners_ordered, rotation, medyan NCC).
     """
     best = None
     for r in range(4):
@@ -62,11 +63,11 @@ def choose_orientation(gray, corners, reference, accept_ncc=0.6, accept_valid=0.
 
 
 def process_gray(gray, key=None, corners=None, refine=True, method=None, reference=None, search_orientation=True, progress=None):
-    """Gri fotoğraf -> sonuç sözlüğü. corners verilirse (4,2; TL,TR,BR,BL) köşe bulma atlanır.
+    """Gri fotoğraf -> sonuç sözlüğü. corners verilirse (4,2; TL,TR,BR,BL) köşe bulma adımı atlanıyor.
 
-    Sonuç: corners, rotation, flat, answers, statuses, matrix, binary, grade (dict), alignment (rapor), uncertain (soru no listesi),
-    warnings (metin listesi), seconds (aşama süreleri).
-    progress: isteğe bağlı fonksiyon; her aşama başlarken progress("corners"|"orientation"|"warp"|"alignment"|"read") çağrılır (arayüz için).
+    Sonuç: corners, rotation, flat, answers, statuses, matrix, binary, grade (dict), alignment (rapor), uncertain (soru numaraları),
+    warnings (metin listesi), seconds (adım süreleri).
+    progress: isteğe bağlı fonksiyon; her adım başlarken progress("corners"|"orientation"|"warp"|"alignment"|"read") çağrılıyor (arayüz için).
     """
     def tick(name):
         if progress is not None:
@@ -117,7 +118,7 @@ def process_gray(gray, key=None, corners=None, refine=True, method=None, referen
 
 
 def process_file(path, **kw):
-    """Fotoğraf dosyası -> sonuç sözlüğü (+ photo_shape)."""
+    """Fotoğraf dosyasını açıp sonuç sözlüğünü verir (photo_shape da içinde)."""
     gray = P.load_gray(path)
     out = process_gray(gray, **kw)
     out["photo_shape"] = gray.shape
@@ -125,11 +126,9 @@ def process_file(path, **kw):
     return out
 
 
-# --------------------------------------------------------------------------
-# Çıktılar
-# --------------------------------------------------------------------------
+# --- Çıktılar ---
 def overlay_image(result, key=None):
-    """Düz sayfa üstüne okunan işaretleri çizer: yeşil = doğru, kırmızı = yanlış, turuncu = çoklu/geçersiz, gri halka = boş şık."""
+    """Düz sayfanın üstüne okunan işaretleri çizer: yeşil doğru, kırmızı yanlış, turuncu çoklu/geçersiz, gri halka boş bırakılan sorunun doğru şıkkı."""
     key = C.ANSWER_KEY if key is None else key
     img = Image.fromarray(np.clip(result["flat"], 0, 255).astype(np.uint8), mode="L").convert("RGB")
     d = ImageDraw.Draw(img)
@@ -148,12 +147,12 @@ def overlay_image(result, key=None):
             elif result["statuses"][q] == Bu.BLANK and letter == key[q]:
                 d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=gray, width=1)     # boş bırakılan sorunun doğru şıkkı
     g = result["grade"]
-    d.text((20, 20), f"Puan: {g['score']}/{g['max_score']}", fill=(0, 0, 0))
+    d.text((20, 20), f"Score: {g['score']}/{g['max_score']}", fill=(0, 0, 0))
     return img
 
 
 def corners_overlay(result):
-    """Fotoğrafın (küçültülmüş) üstüne bulunan kâğıt köşelerini çizer."""
+    """Fotoğrafın (küçültülmüş) üstüne bulduğumuz kâğıt köşelerini çizer."""
     gray = result["gray"]
     k = max(1, int(np.ceil(max(gray.shape) / 800)))
     small = P.shrink(gray, 800) if k > 1 else gray

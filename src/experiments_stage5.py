@@ -1,12 +1,12 @@
-"""Aşama 5 deneyleri (#21 ters eşleme): ileri eşleme ile karşılaştırma, yerel ölçek, süre, gerçek fotoğraf kontrolü.
+"""Ters eşleme deneyleri: ileri eşlemeyle karşılaştırma, yerel ölçek, süre ve gerçek fotoğraf kontrolü.
 
 Çalıştırma (proje klasöründen):  python -m src.experiments_stage5
 Çıktılar: outputs/stage5_*.csv, outputs/stage5_fig*.png (altyazılı), outputs/stage5_results.md
 
-Ters eşleme kodu src/warp.py'den gelir (elle yazıldı). Burada piksel okuma "en yakın komşu" yalnızca GÖSTERİM/ölçüm içindir
-(bilinear interpolasyon #22'nin işi). matplotlib yalnızca çizim içindir.
-NOT: `crude_paper_corners` Roujina'nın köşe bulma görevinin (#14–#16) yerine GEÇMEZ; yalnızca gerçek fotoğrafta
-#21'i görsel olarak denemek için kullanılan kaba bir yardımcıdır.
+Ters eşleme kodu src/warp.py'den geliyor (elle yazdık). Burada piksel okumak için kullandığımız "en yakın komşu" sadece
+gösterim ve ölçüm için; bilinear interpolasyon ayrı bir adım. matplotlib sadece çizim için.
+Not: `crude_paper_corners` gerçek köşe bulucunun yerini tutmuyor; ters eşlemeyi gerçek bir fotoğrafta gözle
+denemek için kullandığımız kaba bir yardımcı.
 """
 import csv
 import glob
@@ -29,7 +29,7 @@ os.makedirs(OUT, exist_ok=True)
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 INK, MUTED = "#191919", "#666666"
 
-PRESETS = {                      # 960x1280 fotoğrafta TL, TR, BR, BL (Aşama 4 ile aynı)
+PRESETS = {                      # 960x1280 fotoğrafta TL, TR, BR, BL (homografi deneyleriyle aynı)
     "düz (hafif dönük)": np.array([[150, 170], [810, 186], [796, 1120], [140, 1104]], float),
     "orta eğik": np.array([[190, 150], [770, 170], [850, 1130], [100, 1110]], float),
     "güçlü eğik": np.array([[300, 120], [720, 200], [900, 1150], [60, 1050]], float),
@@ -41,11 +41,9 @@ def bubble_centers():
     return np.array([C.bubble_center(q, o) for q in range(C.NUM_QUESTIONS) for o in range(len(C.OPTIONS))], float)
 
 
-# --------------------------------------------------------------------------
-# İleri eşleme (alternatif): her kaynak pikseli çıktıya at
-# --------------------------------------------------------------------------
+# --- İleri eşleme (alternatif): her kaynak pikseli çıktıya at ---
 def forward_map_hits(H, src_w, src_h, out_w, out_h):
-    """Her fotoğraf pikseli H ile çıktıya atılır, en yakın çıktı pikseline yuvarlanır.
+    """Her fotoğraf pikselini H ile çıktıya atıp en yakın çıktı pikseline yuvarlar.
     Döndürür: hits[y, x] = o çıktı pikseline düşen kaynak piksel sayısı."""
     gx, gy = np.meshgrid(np.arange(src_w, dtype=np.float64), np.arange(src_h, dtype=np.float64))
     q = Hm.apply_homography(H, np.c_[gx.ravel(), gy.ravel()])
@@ -57,7 +55,7 @@ def forward_map_hits(H, src_w, src_h, out_w, out_h):
 
 
 def forward_warp_nn(img, H, out_w, out_h):
-    """GÖSTERİM: ileri eşleme ile en yakın komşu çıktı. Atanmayan pikseller NaN (delik)."""
+    """Sadece gösterim için: ileri eşlemeyle en yakın komşu çıktı. Hiç değer düşmeyen pikseller NaN (delik) kalıyor."""
     h, w = img.shape
     gx, gy = np.meshgrid(np.arange(w, dtype=np.float64), np.arange(h, dtype=np.float64))
     q = Hm.apply_homography(H, np.c_[gx.ravel(), gy.ravel()])
@@ -69,7 +67,7 @@ def forward_warp_nn(img, H, out_w, out_h):
 
 
 def inverse_warp_nn(img, mx, my):
-    """GÖSTERİM: ters eşleme ile en yakın komşu çıktı (bilinear değil; #22 onu yapacak)."""
+    """Sadece gösterim için: ters eşlemeyle en yakın komşu çıktı (bilinear değil, o ayrı)."""
     h, w = img.shape
     ok = W.in_bounds(mx, my, w, h)
     out = np.full(mx.shape, np.nan)
@@ -78,9 +76,7 @@ def inverse_warp_nn(img, mx, my):
     return out
 
 
-# --------------------------------------------------------------------------
-# Deney 1: delik / çoklu isabet / kapsama, iki fotoğraf ölçeği
-# --------------------------------------------------------------------------
+# --- Deney 1: delik / çoklu isabet / kapsama, iki fotoğraf ölçeği ---
 def exp_holes():
     rows = []
     for scale_name, k in (("960x1280", 1.0), ("3024x4032", 3.15)):
@@ -100,9 +96,7 @@ def exp_holes():
     return rows
 
 
-# --------------------------------------------------------------------------
-# Deney 2: süre ve ileri-geri tutarlılık
-# --------------------------------------------------------------------------
+# --- Deney 2: süre ve ileri-geri tutarlılık ---
 def exp_timing():
     rows = []
     for pname, quad in PRESETS.items():
@@ -118,13 +112,11 @@ def exp_timing():
     return rows
 
 
-# --------------------------------------------------------------------------
-# Deney 3: gerçek fotoğraf kontrolü (kaba köşelerle)
-# --------------------------------------------------------------------------
+# --- Deney 3: gerçek fotoğraf kontrolü (kaba köşelerle) ---
 def crude_paper_corners(img):
-    """YALNIZCA DEMO: Aşama 2 kenar haritasındaki uç noktalar: TL=min(x+y), TR=max(x-y), BR=max(x+y), BL=min(x-y).
-    Kâğıt koyu zeminde en dışta olduğu için bu ucuz yöntem çoğu fotoğrafta işe yarar ama güvenilir bir köşe bulucu DEĞİLDİR
-    (Roujina'nın #14–#16'sı yerine geçmez)."""
+    """Sadece demo için: kenar haritasındaki uç noktalar: TL=min(x+y), TR=max(x-y), BR=max(x+y), BL=min(x-y).
+    Kâğıt koyu zeminde en dışta durduğu için bu ucuz yöntem çoğu fotoğrafta işe yarıyor ama güvenilir bir köşe bulucu değil
+    (gerçek köşe bulucunun yerini tutmuyor)."""
     b, _, _ = final_edges(img)
     ys, xs = np.nonzero(b)
     idx = (np.argmin(xs + ys), np.argmax(xs - ys), np.argmax(xs + ys), np.argmin(xs - ys))
@@ -132,10 +124,10 @@ def crude_paper_corners(img):
 
 
 def ring_hit_rate(img, Hinv, centers, r_ring=None, r_out_extra=7, n_ang=16, min_contrast=10.0):
-    """Tahmin edilen baloncuk merkezleri gerçekten baloncuğun üstüne mi düşüyor?
-    Şablon koordinatında merkez çevresinde yarıçap r_ring'de (siyah halka) ve r_ring+extra'da (boş kâğıt) n_ang nokta alınır,
-    fotoğrafa H⁻¹ ile taşınıp en yakın piksel okunur. Halka çevresinden `min_contrast` gri seviye daha koyuysa "isabet".
-    (Kaba ölçüt: köşe hatası da buna karışır; #21'in tek başına doğruluğu değil, uçtan uca makullük kontrolüdür.)"""
+    """Tahmin ettiğimiz baloncuk merkezleri gerçekten baloncuğun üstüne düşüyor mu?
+    Şablon koordinatında merkez çevresinde r_ring yarıçapında (siyah halka) ve r_ring+extra yarıçapında (boş kâğıt) n_ang nokta alıyoruz,
+    bunları H⁻¹ ile fotoğrafa taşıyıp en yakın pikseli okuyoruz. Halka çevresinden `min_contrast` gri seviye daha koyuysa "isabet" sayıyoruz.
+    (Kaba bir ölçüt: köşe hatası da işin içine giriyor. Ters eşlemenin tek başına doğruluğunu değil, baştan sona makul çalışıp çalışmadığını kontrol ediyor.)"""
     r = C.BUBBLE_R if r_ring is None else r_ring
     th = np.linspace(0, 2 * np.pi, n_ang, endpoint=False)
     h, w = img.shape
@@ -166,9 +158,9 @@ def exp_real(photos):
 
 
 def exp_refine(store, iters=400, step=3.0):
-    """TANI: kaba köşeler birkaç piksel oynatılırsa halka isabeti ne olur? (rastgele yerel arama, köşe başına ±step px.)
-    İsabet ~%100'e çıkıyorsa ters eşleme ve A4->şablon hedefi doğrudur; düşük isabetin sebebi kaba köşelerdir.
-    (Not: arama isabetin kendisini en iyileştirdiği için bu bir 'doğruluk ölçümü' değil, geometrinin tutarlılık testidir.)"""
+    """Teşhis için: kaba köşeleri birkaç piksel oynatırsak halka isabeti ne oluyor? (rastgele yerel arama, köşe başına ±step px.)
+    İsabet yüzde 100'e yaklaşıyorsa ters eşleme ve A4'ten şablona hedef doğru demektir; düşük isabetin sebebi kaba köşelerdir.
+    (Not: arama isabetin kendisini iyileştirdiği için bu bir "doğruluk ölçümü" değil, geometrinin tutarlılık testi.)"""
     B = bubble_centers()
     rows = []
     for name, (img, c, H, Hinv, mx, my) in store.items():
@@ -185,9 +177,7 @@ def exp_refine(store, iters=400, step=3.0):
     return rows
 
 
-# ==========================================================================
-# Şekiller
-# ==========================================================================
+# --- Şekiller ---
 def save(fig, name, cap):
     fig.text(0.5, 0.0, cap, ha="center", va="top", fontsize=8, color=INK, wrap=True)
     fig.savefig(f"{OUT}/{name}", dpi=130, bbox_inches="tight")

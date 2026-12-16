@@ -1,9 +1,9 @@
 """Kenar tespiti testleri.  Çalıştırma (proje klasöründen):  python -m tests.test_edges
 
-NOT: scipy SADECE bu testte, kodumuzu bağımsız bir yöntemle doğrulamak için kullanılır.
+Not: scipy'ı sadece bu testte, kendi kodumuzu bağımsız bir yöntemle doğrulamak için kullanıyoruz.
 """
 import numpy as np
-from scipy import ndimage as ndi          # yalnızca doğrulama
+from scipy import ndimage as ndi          # sadece doğrulama için
 from src import edges as E
 
 
@@ -15,7 +15,7 @@ def _step(h=10, w=10, col=5, lo=20.0, hi=220.0):
 def test_sobel_matches_scipy():
     img = np.random.RandomState(1).rand(23, 31) * 255
     gx, gy = E.sobel_gradients(img, "replicate")
-    # scipy.correlate ile Sobel maskesi: aynı işaret kuralı (artış = pozitif)
+    # scipy.correlate ile Sobel maskesi: aynı işaret kuralı (artış pozitif)
     rx = ndi.correlate(img, E.SOBEL_X, mode="nearest")
     ry = ndi.correlate(img, E.SOBEL_Y, mode="nearest")
     assert np.allclose(gx, rx) and np.allclose(gy, ry)
@@ -40,14 +40,14 @@ def test_horizontal_edge_direction():
 
 
 def test_opposite_edge_direction():
-    """Sağdan sola artan (açık -> koyu) kenarda yön 180° (π) olmalı."""
+    """Sağdan sola doğru artan (açıktan koyuya) bir kenarda yön 180° (π) çıkmalı."""
     img = _step()[:, ::-1].copy()
     _, _, _, ang = E.sobel(img)
     assert np.allclose(np.abs(ang[:, 4]), np.pi)
 
 
 def test_diagonal_direction():
-    """Çapraz rampa: x ve y birlikte artar -> gradyan 45° (Gx = Gy)."""
+    """Çapraz rampa: x ve y birlikte artıyor, gradyan 45° olmalı (Gx = Gy)."""
     yy, xx = np.mgrid[0:12, 0:12].astype(float)
     img = (xx + yy) * 10
     gx, gy, mag, ang = E.sobel(img)
@@ -88,18 +88,18 @@ def test_threshold_modes():
 
 
 def test_nms_thins_edge():
-    """Yumuşak (rampa) kenar birkaç piksel kalın; NMS her satırda 1 piksele indirmeli."""
+    """Yumuşak (rampa) kenar birkaç piksel kalın; NMS her satırda onu 1 piksele indirmeli."""
     img = np.tile(np.array([0, 0, 0, 40, 100, 160, 200, 200, 200, 200], float), (8, 1))
     _, _, mag, ang = E.sobel(img)
     before = (mag > 0.5 * mag.max()).sum(axis=1)
     thin = E.non_max_suppression(mag, ang)
     after = (thin > 0).sum(axis=1)
     assert before.min() >= 2 and (after == 1).all()
-    assert np.argmax(thin[3]) == np.argmax(mag[3])     # en güçlü piksel korunur
+    assert np.argmax(thin[3]) == np.argmax(mag[3])     # en güçlü piksel korunuyor
 
 
 def test_edge_map_on_synthetic_sheet():
-    """Beyaz zemin üzerinde koyu dikdörtgen: kenar haritası dikdörtgenin çevresinde olmalı."""
+    """Beyaz zeminde koyu bir dikdörtgen: kenar haritası dikdörtgenin çevresinde olmalı."""
     img = np.full((60, 80), 230.0); img[15:45, 20:60] = 40.0
     b, mag, thr = E.edge_map(img, sigma=1.0)
     assert b.dtype == np.uint8 and set(np.unique(b)) <= {0, 1}
@@ -107,7 +107,7 @@ def test_edge_map_on_synthetic_sheet():
     assert b[5, 5] == 0                                 # dış düz bölge
     assert b[15, 40] == 1 and b[44, 40] == 1 and b[30, 20] == 1 and b[30, 59] == 1
     bn, _, _ = E.edge_map(img, sigma=1.0, nms=True)
-    assert 0 < bn.sum() < b.sum()                       # NMS daha ince
+    assert 0 < bn.sum() < b.sum()                       # NMS kenarı daha ince yapıyor
 
 
 if __name__ == "__main__":

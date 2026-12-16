@@ -1,24 +1,21 @@
-"""Aşama 1 · Ön işleme (görevler #6, #7, #8, #9).
+"""Ön işleme: gri yapma, convolution, Gaussian kernel ve blur.
 
-Hepsi sadece NumPy ile elle yazıldı: cv2, skimage, scipy.ndimage KULLANILMADI.
-PIL yalnızca dosyayı açmak için (piksel verisini dizi olarak almak) kullanılır.
+Hepsini kendimiz NumPy ile yazdık; cv2, skimage ya da scipy.ndimage yok.
+PIL'i sadece dosyayı açıp piksel dizisine çevirmek için kullanıyoruz.
 
-Veri formatı (INTERFACE.md ile aynı):
-    gri görüntü = np.ndarray, shape (H, W), float64, değerler 0-255
+Gri görüntü her yerde aynı formatta: np.ndarray, (H, W), float64, değerler 0-255.
 """
 import math
 import numpy as np
 from PIL import Image, ImageOps
 
 
-# --------------------------------------------------------------------------
-# #6  Görüntü yükleme + RGB -> gri
-# --------------------------------------------------------------------------
+# --- Görüntü yükleme + RGB -> gri ---
 def rgb_to_gray(rgb):
     """(H, W, 3) renkli görüntüyü ağırlıklı ortalamayla (H, W) griye çevirir.
 
-    Gözümüz yeşili daha parlak, maviyi daha az parlak görür; bu yüzden
-    üç rengin ağırlığı eşit değil (standart ITU-R BT.601 ağırlıkları):
+    Gözümüz yeşili daha parlak, maviyi daha az parlak görür; o yüzden
+    üç rengin ağırlığı eşit değil (standart BT.601 ağırlıkları):
         gri = 0.299*R + 0.587*G + 0.114*B
     """
     rgb = np.asarray(rgb, dtype=np.float64)
@@ -28,8 +25,8 @@ def rgb_to_gray(rgb):
 def load_gray(path):
     """Fotoğrafı açıp gri matrise çevirir.
 
-    Telefon fotoğraflarında "döndür" bilgisi (EXIF) dosyanın içinde saklanır;
-    onu uygulamazsak görüntü yan çıkabilir. Bu yüzden exif_transpose çağrılır.
+    Telefonlar "şu kadar döndür" bilgisini (EXIF) dosyanın içine yazıyor.
+    Onu uygulamazsak fotoğraf yan çıkabiliyor, o yüzden exif_transpose çağırıyoruz.
     """
     img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
     return rgb_to_gray(np.asarray(img))
@@ -38,8 +35,8 @@ def load_gray(path):
 def shrink(img, max_side):
     """Büyük fotoğrafı hızlandırmak için küçültür (blok ortalaması).
 
-    Her faktor x faktor karelik bloğun ortalaması tek piksel olur.
-    Görüntü zaten küçükse aynen döner.
+    Her faktor x faktor karelik bloğun ortalaması tek piksel oluyor.
+    Görüntü zaten küçükse olduğu gibi geri veriyoruz.
     """
     h, w = img.shape
     factor = math.ceil(max(h, w) / max_side)
@@ -50,11 +47,9 @@ def shrink(img, max_side):
     return blocks.mean(axis=(1, 3))
 
 
-# --------------------------------------------------------------------------
-# #7  2B convolution (padding: zero / replicate)
-# --------------------------------------------------------------------------
+# --- 2B convolution (padding: zero / replicate) ---
 def pad_image(img, ph, pw, padding="replicate"):
-    """Görüntünün etrafına ph satır, pw sütun ekler (kenar taşmasını önler).
+    """Görüntünün etrafına ph satır, pw sütun ekler, böylece kenarlarda taşma olmaz.
 
     zero      : eklenen piksellerin hepsi 0
     replicate : eklenen pikseller en yakın kenar pikselinin kopyası
@@ -65,8 +60,8 @@ def pad_image(img, ph, pw, padding="replicate"):
         out[ph:ph + h, pw:pw + w] = img
         return out
     if padding == "replicate":
-        rows = np.clip(np.arange(-ph, h + ph), 0, h - 1)   # taşan satır -> kenar satırı
-        cols = np.clip(np.arange(-pw, w + pw), 0, w - 1)   # taşan sütun -> kenar sütunu
+        rows = np.clip(np.arange(-ph, h + ph), 0, h - 1)   # taşan satır kenar satırına döner
+        cols = np.clip(np.arange(-pw, w + pw), 0, w - 1)   # taşan sütun kenar sütununa döner
         return img[rows][:, cols]
     raise ValueError("padding must be 'zero' or 'replicate'")
 
@@ -74,12 +69,12 @@ def pad_image(img, ph, pw, padding="replicate"):
 def convolve2d(img, kernel, padding="replicate"):
     """Genel 2B convolution; çıktı girişle aynı boyutta ('same').
 
-    Yaptığı şey: kernel'i (180 derece çevirip) her piksele oturtmak,
-    üst üste gelen sayıları çarpıp toplamak.
+    Mantık basit: kernel'i 180 derece çevirip her pikselin üstüne koyuyoruz,
+    üst üste gelen sayıları çarpıp topluyoruz.
 
-    Hız için döngüyü piksellerde değil kernel elemanlarında kurduk:
-    her kernel ağırlığı için görüntünün kaydırılmış kopyası o ağırlıkla
-    çarpılıp toplanır. 5x5 kernel = sadece 25 adım (yine elle yazılmış convolution).
+    Hız için döngüyü piksellerde değil kernel elemanlarında kurduk: her kernel
+    ağırlığı için görüntünün kaydırılmış kopyasını o ağırlıkla çarpıp topluyoruz.
+    5x5 kernel sadece 25 adım sürüyor (yine de convolution elle yazıldı).
     """
     img = np.asarray(img, dtype=np.float64)
     k = np.asarray(kernel, dtype=np.float64)
@@ -88,7 +83,7 @@ def convolve2d(img, kernel, padding="replicate"):
         raise ValueError("kernel sizes must be odd numbers (3, 5, 7 ...)")
     h, w = img.shape
     padded = pad_image(img, kh // 2, kw // 2, padding)
-    k = k[::-1, ::-1]                       # convolution = çevrilmiş kernel ile korelasyon
+    k = k[::-1, ::-1]                       # convolution aslında çevrilmiş kernel ile korelasyon
     out = np.zeros((h, w))
     for i in range(kh):
         for j in range(kw):
@@ -97,9 +92,7 @@ def convolve2d(img, kernel, padding="replicate"):
     return out
 
 
-# --------------------------------------------------------------------------
-# #8  Gaussian kernel
-# --------------------------------------------------------------------------
+# --- Gaussian kernel ---
 def gaussian_kernel_1d(size, sigma):
     """1B Gauss çanı; toplamı 1 olacak şekilde normalize."""
     r = size // 2
@@ -122,20 +115,18 @@ def gaussian_kernel(size, sigma):
     return g / g.sum()
 
 
-# --------------------------------------------------------------------------
-# #9  Gaussian blur
-# --------------------------------------------------------------------------
+# --- Gaussian blur ---
 def default_size(sigma):
-    """Kernel'in sigma'nın ~3 katı kadar yayılması yeterli (dışı ~0)."""
+    """Kernel'in sigma'nın yaklaşık 3 katı kadar yayılması yeter, dışı zaten sıfıra yakın."""
     return 2 * math.ceil(3 * sigma) + 1
 
 
 def gaussian_blur(img, sigma, size=None, padding="replicate", separable=True):
     """Gaussian blur uygular.
 
-    separable=True : 2B Gauss = 1B Gauss (yatay) x 1B Gauss (dikey).
-                     Önce satırlara, sonra sütunlara uygulanır; sonuç aynı,
-                     iş çok daha az (k*k yerine 2*k çarpma).
+    separable=True : 2B Gauss, yatay ve dikey iki tane 1B Gauss'un çarpımı.
+                     Önce satırlara, sonra sütunlara uyguluyoruz; sonuç aynı ama
+                     iş çok az (k*k yerine 2*k çarpma).
     separable=False: tam 2B kernel ile tek convolution (karşılaştırma için).
     """
     if size is None:

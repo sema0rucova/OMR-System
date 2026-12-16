@@ -1,4 +1,4 @@
-"""Taşma deneyi (src/experiment_overflow.py): bilinen davranışları doğrular (sentetik şablon, hızlı)."""
+"""Taşma deneyinin (src/experiment_overflow.py) bilinen davranışlarını doğrular (sentetik şablon, hızlı çalışıyor)."""
 from src import experiment_overflow as X
 
 

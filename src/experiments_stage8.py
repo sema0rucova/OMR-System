@@ -1,11 +1,11 @@
-"""Aşama 8 deneyleri (#24–#28): ikilileştirme yöntemleri, doluluk/karar parametreleri, hizalamaya dayanıklılık, test seti doğruluğu.
+"""İkilileştirme yöntemleri, doluluk ve karar parametreleri, hizalama hatasına dayanıklılık ve test seti doğruluğu deneyleri.
 
 Çalıştırma (proje klasöründen):  python -m src.experiments_stage8      (~1 dk; önce outputs/flat/ dolu olmalı: python -m src.experiments_stage7)
 Çıktılar: outputs/stage8_*.csv, outputs/stage8_fig*.png (altyazılı), outputs/stage8_results.md
 
-Girdi: outputs/flat/<foto>_flat.png = kaba demo köşeleriyle düzleştirilmiş 14 fotoğraf (Roujina'nın köşe bulucusu gelince yeniden üretilir).
-Doğruluk: data/ground_truth.csv (elle girilmiş doğru cevaplar; boş = '', çift işaret = 'CD').
-Not: parametreler 14 fotoğraflık test setinde seçildi (3 parametre, geniş plato aranır); bağımsız test seti yok — raporda belirtilmeli.
+Girdi: outputs/flat/<foto>_flat.png, yani kaba demo köşeleriyle düzleştirilmiş 14 fotoğraf (gerçek köşe bulucuyla yeniden üretilebilir).
+Doğruluk: data/ground_truth.csv (elle girdiğimiz doğru cevaplar; boş = '', çift işaret = 'CD').
+Not: parametreleri 14 fotoğraflık test setinde seçtik (3 parametre, geniş bir plato arıyoruz); bağımsız test setimiz yok, raporda da yazıyor.
 """
 import csv
 import os
@@ -58,7 +58,7 @@ def binarize_variant(flat, spec):
 
 
 def errors_for(answers, truth):
-    """Hata türleri: yanlış-boş (işaret kaçırıldı), yanlış-çoklu (tek işaret çoklu okundu), kaçan-çift (çift işaret tek/boş okundu), yanlış-harf."""
+    """Hata türleri: yanlış-boş (işaret kaçırıldı), yanlış-çoklu (tek işaret çoklu okundu), kaçan-çift (çift işaret tek ya da boş okundu), yanlış-harf."""
     e = dict(false_blank=0, false_multiple=0, missed_multiple=0, wrong_letter=0)
     for a, t in zip(answers, truth):
         a = "".join(sorted(a))
@@ -106,7 +106,7 @@ def exp_binarization(kw):
 
 
 def exp_sweeps():
-    """(t_fill x frac) ve (t_fill x rel) ızgaraları, Otsu (cevap alanı)."""
+    """(t_fill x frac) ve (t_fill x rel) ızgaralarını, bir de Otsu'yu (cevap alanından) dener."""
     spec = ("otsu_mask",)
     bins = {n: binarize_variant(f, spec) for n, f in FLATS.items()}
     ts = [round(x, 2) for x in np.arange(0.20, 0.751, 0.05)]
@@ -139,7 +139,7 @@ def exp_graded(default_kw):
 
 
 def exp_shift_robustness(default_kw, shifts=range(0, 13)):
-    """Mükemmel sentetik sayfa (şablon, bilinen cevaplar) bilinen kaymayla okunur: hizalama hatasına ne kadar dayanıklı?"""
+    """Kusursuz sentetik bir sayfayı (şablon, bilinen cevaplar) bilinen bir kaymayla okur: hizalama hatasına ne kadar dayanıklıyız?"""
     from .make_template import sample_answers
     from . import warp as W
     ans_true = ["".join(sorted(a or "")) for a in sample_answers()]
@@ -165,8 +165,8 @@ def save(fig, name, cap):
 
 
 def fig1_binarization():
-    pick = [("sheetA_flat", "düz, iyi ışık"), ("sheetB_shadow", "gölge"), ("sheetF_tilt_shadow", "kurşun kalem + eğik + gölge")]
-    cols = [("gri", None), ("sabit 128", ("fixed", 128.0)), ("Otsu (cevap alanı)", ("otsu_mask",)), ("yerel ort. 61, c=0.15", ("adaptive", 61, 0.15))]
+    pick = [("sheetA_flat", "flat, good light"), ("sheetB_shadow", "shadow"), ("sheetF_tilt_shadow", "pencil + tilted + shadow")]
+    cols = [("gray", None), ("fixed 128", ("fixed", 128.0)), ("Otsu (answer area)", ("otsu_mask",)), ("local mean 61, c=0.15", ("adaptive", 61, 0.15))]
     x0, x1, y0, y1 = 150, 470, 270, 470
     fig, axs = plt.subplots(3, 4, figsize=(15, 8.2))
     for i, (n, lab) in enumerate(pick):
@@ -174,12 +174,12 @@ def fig1_binarization():
             im = FLATS[n] if spec is None else binarize_variant(FLATS[n], spec)
             axs[i, j].imshow(im[y0:y1, x0:x1], cmap="gray", vmin=0, vmax=255 if spec is None else 1, interpolation="nearest")
             if spec is not None:
-                axs[i, j].imshow(1 - im[y0:y1, x0:x1], cmap="gray", vmin=0, vmax=1, interpolation="nearest")   # ikili: 1=koyu -> siyah göster
+                axs[i, j].imshow(1 - im[y0:y1, x0:x1], cmap="gray", vmin=0, vmax=1, interpolation="nearest")   # ikili görüntüde 1 koyu demek, onu siyah gösteriyoruz
             axs[i, j].axis("off")
             axs[i, j].set_title(f"{lab}\n{t}" if j == 0 else t, fontsize=8, color=INK)
     save(fig, "stage8_fig1_binarization.png",
-         "Şekil 1. Üç koşulda ikilileştirme yöntemleri (satırlar: düz sayfa, gölge, kurşun kalemli eğik+gölge; sayfanın sol-üst baloncuk bölgesi). "
-         "Siyah = koyu (1). Sabit 128 eşiği gölgedeki ve açık kurşun kalemli dolguları delikli/eksik yakalar (yalnızca en koyu pikseller geçer); Otsu ve yerel eşik dolgunun tamamını yakalar. Doluluk ölçümü yalnızca halkanın içindeki diske bakar.")
+         "Figure 1. Binarisation methods under three conditions (rows: flat page, shadow, tilted pencil sheet with shadow; upper-left bubble region of the page). "
+         "Black = dark (1). The fixed 128 threshold captures fills in shadow and light pencil fills with holes or not at all (only the darkest pixels pass); Otsu and the local threshold capture the whole fill. The fill ratio only looks at the disc inside the ring.")
 
 
 def fig2_ratios(default_kw):
@@ -251,7 +251,7 @@ def fig4_shift(rows):
 def fig5_overlay(default_kw, name="sheetD_flat"):
     res, ans, st, M, b = G.grade_sheet(FLATS[name], **default_kw)
     fig, ax = plt.subplots(1, 2, figsize=(14, 9.2), gridspec_kw=dict(width_ratios=[1, 1]))
-    ax[0].imshow(FLATS[name], cmap="gray", vmin=0, vmax=255); ax[0].axis("off"); ax[0].set_title(f"{name}: düz sayfa", fontsize=9, color=INK)
+    ax[0].imshow(FLATS[name], cmap="gray", vmin=0, vmax=255); ax[0].axis("off"); ax[0].set_title(f"{name}: flat page", fontsize=9, color=INK)
     ax[1].imshow(1 - b, cmap="gray", vmin=0, vmax=1); ax[1].axis("off")
     th = np.linspace(0, 2 * np.pi, 60)
     colmap = {G.CORRECT: AQUA, G.WRONG: RED, G.BLANK: GRAY, G.INVALID: ORANGE}
@@ -259,10 +259,10 @@ def fig5_overlay(default_kw, name="sheetD_flat"):
         for o, l in enumerate(C.OPTIONS):
             cx, cy, r = Bu.bubble_roi(q, o)
             ax[1].plot(cx + r * np.cos(th), cy + r * np.sin(th), color=colmap[res["per_question"][q]] if l in ans[q] else "#cccccc", linewidth=1.0 if l in ans[q] else 0.4)
-    ax[1].set_title(f"ikili + ölçüm diskleri · doğru {res['correct']}, yanlış {res['wrong']}, boş {res['blank']}, geçersiz {res['invalid']} · puan {res['score']}/{res['max_score']}", fontsize=9, color=INK)
+    ax[1].set_title(f"binary + measuring discs · correct {res['correct']}, wrong {res['wrong']}, blank {res['blank']}, invalid {res['invalid']} · score {res['score']}/{res['max_score']}", fontsize=9, color=INK)
     save(fig, "stage8_fig5_graded_overlay.png",
-         "Şekil 5. Uçtan uca örnek (sheetD_flat: 3 çift işaretli soru). Sağ: ikili görüntü ve her baloncuğun ölçüm diski; seçilen şıkların diski sonuç rengiyle çizilir "
-         "(yeşil doğru, kırmızı yanlış, turuncu geçersiz/çoklu işaret, gri boş).")
+         "Figure 5. End-to-end example (sheetD_flat: 3 questions with double marks). Right: the binary image and the measuring disc of every bubble; the discs of the chosen options are drawn "
+         "in the result colour (green correct, red wrong, orange invalid/multiple mark, grey blank).")
 
 
 # ==========================================================================

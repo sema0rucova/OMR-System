@@ -14,7 +14,7 @@ CORN = np.array([[110, 90], [520, 70], [560, 700], [80, 720]], float)
 
 
 def test_corrected_target_inverts_affine():
-    """g(p) = (I+M)p + a ise corrected_target(g(T)... ) = tersi: T' = g^-1(T)."""
+    """g(p) = (I+M)p + a ise düzeltilmiş hedef bunun tersi olmalı: T' = g^-1(T)."""
     coef = np.array([[-0.009, -0.002, 3.0], [0.001, -0.003, -6.0]])
     T = Hm.a4_paper_corners_in_sheet()
     Tp = R.corrected_target(T, coef)
@@ -34,7 +34,7 @@ def test_inv2():
 
 
 def test_removes_simulated_print_error():
-    """Baskı yatayda %0.9 küçük, (+3,-6) px kaymış: ham düzleştirme ~5 px kayar, ince hizalama < 1 px yapar."""
+    """Baskı yatayda yüzde 0.9 küçük ve (+3,-6) px kaymış: ham düzleştirmede yaklaşık 5 px kayma olur, ince hizalama bunu 1 px'in altına indirir."""
     photo = make_photo(CORN, shape=(800, 640), print_shift=(3.0, -6.0), print_scale=(0.991, 1.0))
     raw = W.warp_perspective(photo, CORN)
     raw_off, raw_ncc, raw_edge = A.bubble_offsets(raw, BLANK)
@@ -56,7 +56,7 @@ def test_already_aligned_stays_aligned():
 
 
 def test_no_correction_when_reference_does_not_match():
-    """Şablonla ilgisiz görüntüde (düz gri) yeterli baloncuk eşleşmez: düzeltme uygulanmaz, ham sonuç döner."""
+    """Şablonla ilgisiz bir görüntüde (düz gri) yeterince baloncuk eşleşmiyor: düzeltme uygulanmamalı, ham sonuç dönmeli."""
     photo = np.full((800, 640), 120.0)
     flat, info = R.refine_registration(photo, CORN, BLANK)
     assert not info["applied"] and "not enough" in info["note"]
@@ -64,7 +64,7 @@ def test_no_correction_when_reference_does_not_match():
 
 
 def test_noise_image_rejected_by_confidence_gate():
-    """Rastgele gürültüde en iyi eşleşme rastgele konumdadır; güven eşiği (NCC) düzeltmeyi engellemelidir."""
+    """Rastgele gürültüde en iyi eşleşme rastgele bir konumda çıkıyor; güven eşiği (NCC) düzeltmeyi engellemeli."""
     photo = np.random.RandomState(0).rand(800, 640) * 255
     flat, info = R.refine_registration(photo, CORN, BLANK)
     assert not info["applied"] and "not enough" in info["note"], info

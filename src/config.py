@@ -1,8 +1,8 @@
 """Ortak ayarlar: cevap kağıdı şablonu ve cevap anahtarı.
 
 Düzleştirilmiş (warp sonrası) kağıt WARP_W x WARP_H piksel olacak.
-Sama'nın grid kodu (bubble_center) ve şablon üretici aynı fonksiyonu kullanır;
-böylece "çizilen" ile "okunan" koordinat hiçbir zaman ayrışmaz.
+Okuma tarafı (bubble_center) ve şablon üretici aynı fonksiyonu kullanıyor;
+böylece "çizilen" ile "okunan" koordinat hiçbir zaman birbirinden ayrılmıyor.
 """
 
 # Düzleştirilmiş kağıt boyutu (A4 oranı ~ 1:1.294)
@@ -23,11 +23,11 @@ OPT_STEP = 52                                 # şıklar arası mesafe
 # Hardcoded cevap anahtarı (index = soru no - 1)
 ANSWER_KEY = list("BADCEABDCEEBCADBACDE")
 
-# Karar eşikleri (Sama ayarlayacak; değerler outputs/stage8_results.md deneylerinden)
-FILL_THRESHOLD = 0.40                         # bundan dolu -> işaretli sayılır (plato ortası; stage8_results.md Tablo 3-4)
-FILL_DISC_FRAC = 0.6                          # doluluk ölçüm diskinin yarıçapı = FILL_DISC_FRAC * BUBBLE_R (2 px halka dışarıda kalır)
-BINARIZE_METHOD = "adaptive"                  # 'otsu' | 'adaptive' | 'fixed'; adaptive: gölgeye dayanıklı (Aşama 9 stres testi), Otsu'dan ~0.02 s yavaş
-FILL_REL = 0.7                                # ikinci şık, en dolunun bu oranından fazla doluysa -> çoklu işaret
+# Karar eşikleri (değerleri outputs/stage8_results.md deneylerinden seçtik)
+FILL_THRESHOLD = 0.40                         # bundan dolu olan işaretli sayılır (platonun ortası; stage8_results.md Tablo 3-4)
+FILL_DISC_FRAC = 0.6                          # doluluk ölçüm diskinin yarıçapı = FILL_DISC_FRAC * BUBBLE_R (2 px kalınlığındaki halka dışarıda kalıyor)
+BINARIZE_METHOD = "adaptive"                  # 'otsu' | 'adaptive' | 'fixed'; adaptive gölgeye dayanıklı (stres testinde gördük), Otsu'dan yaklaşık 0.02 s yavaş
+FILL_REL = 0.7                                # ikinci şık en dolunun bu oranından fazla doluysa çoklu işaret sayılıyor
 
 
 def bubble_center(q, o):
@@ -38,8 +38,7 @@ def bubble_center(q, o):
     return cx, cy
 
 
-# --- Aşama 2 (kenar tespiti) varsayılanları — deneylerle seçildi (outputs/stage2_results.md) ---
-# NOT: geçicidir; Aşama 3'te köşe hatası ölçülünce gerekirse güncellenecek.
+# --- Kenar tespiti varsayılanları, deneylerle seçtik (outputs/stage2_results.md) ---
 EDGE_SIGMA = 1.5            # Gaussian blur sigma (ön işleme)
 EDGE_THRESHOLD = None       # None = Otsu (otomatik); sayı verilirse maksimumun oranı
 EDGE_NMS = True             # ince (1 piksel) kenar için non-maximum suppression

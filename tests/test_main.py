@@ -1,4 +1,4 @@
-"""Uçtan uca testler (görev #29). Çalıştırma: python -m tests.test_main"""
+"""Baştan sona testler. Çalıştırma: python -m tests.test_main"""
 import io
 import json
 import os
@@ -37,7 +37,7 @@ def test_print_shift_is_corrected():
 
 
 def test_gradient_shadow_default_method_reads_correctly():
-    """Soldan sağa %80'e inen gölge: sabit/Otsu eşik sağ sütunu bozar (Aşama 9 stres testi), varsayılan yerel eşik bozmamalı."""
+    """Soldan sağa yüzde 80'e inen gölge: sabit ve Otsu eşik sağ sütunu bozuyor (stres testinde gördük), varsayılan yerel eşik bozmamalı."""
     photo = make_photo(CORN)
     h, w = photo.shape
     shaded = photo * (1 - 0.8 * np.linspace(0, 1, w))[None, :]
@@ -45,7 +45,7 @@ def test_gradient_shadow_default_method_reads_correctly():
     r = M.process_gray(shaded, reference=REF)
     assert r["answers"] == TRUE_ANS
     r_otsu = M.process_gray(shaded, reference=REF, method="otsu")
-    assert r_otsu["answers"] != TRUE_ANS                    # Otsu bu durumda yanılır: varsayılanın neden adaptive olduğunun kanıtı
+    assert r_otsu["answers"] != TRUE_ANS                    # Otsu bu durumda yanılıyor, varsayılanın neden adaptive olduğunun kanıtı bu
 
 
 def test_misalignment_warning_when_refinement_off():
@@ -83,7 +83,7 @@ def test_no_paper_raises():
 
 
 def test_wrong_form_raises_mismatch():
-    """Kâğıt var ama üzerindeki baskı şablon değil (düz beyaz kâğıt): SheetMismatch."""
+    """Kâğıt var ama üzerindeki baskı şablon değil (düz beyaz kâğıt): SheetMismatch hatası vermeli."""
     blank_paper = np.full((1100, 850), 255.0)
     blank_paper[:6] = 0; blank_paper[-6:] = 0; blank_paper[:, :6] = 0; blank_paper[:, -6:] = 0
     try:
@@ -108,7 +108,7 @@ def test_real_photos_match_ground_truth():
         r = M.process_file(f"data/photos/{name}.jpg", reference=REF)
         assert r["answers"] == gt[name], name
         assert r["alignment"]["aligned"]
-    # yarım dolu işaret (sheetE_left_tilt q7) belirsiz olarak bildirilmeli
+    # yarım dolu işaret (sheetE_left_tilt, 7. soru) belirsiz diye bildirilmeli
     r = M.process_file("data/photos/sheetE_left_tilt.jpg", reference=REF)
     assert 6 in r["uncertain"] and any("uncertain" in w for w in r["warnings"])
 

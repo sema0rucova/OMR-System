@@ -1,13 +1,13 @@
-"""Aşama 3 · Kâğıt köşelerini bulma (görevler #14–#17).
+"""Fotoğraftan kâğıdın dört köşesini bulur.
 
 Tüm zincir (hepsi bu depodaki elle yazılmış kodla):
-    gri fotoğraf -> (gerekirse küçült) -> Gaussian blur -> Sobel -> NMS -> Otsu -> closing   [Aşama 1–2]
+    gri fotoğraf -> (gerekirse küçült) -> Gaussian blur -> Sobel -> NMS -> Otsu -> closing   [preprocess, edges, morphology]
     -> bağlantılı bileşenler -> en büyük parçalar -> dışbükey zarf -> en büyük dörtgen         [contours.py]
-    -> dört kenara doğru uydur, komşu doğruları kesiştir (köşe inceltme)                       [contours.py]
-    -> TL, TR, BR, BL sırası, orijinal çözünürlüğe geri ölç
+    -> dört kenara doğru uydur, komşu doğruları kesiştir (köşeleri inceltmek için)             [contours.py]
+    -> TL, TR, BR, BL sırası, sonra orijinal çözünürlüğe geri ölçekle
 
-Kâğıt bulunamazsa `PaperNotFound` hatası verilir (sessizce yanlış köşe döndürülmez).
-Koordinat sözleşmesi (INTERFACE.md): köşeler (4,2) float64, (x=sütun, y=satır), sıra TL, TR, BR, BL.
+Kâğıt bulunamazsa `PaperNotFound` hatası veriyoruz; sessizce yanlış köşe döndürmüyoruz.
+Köşeler (4,2) float64, (x=sütun, y=satır), sıra TL, TR, BR, BL.
 """
 import math
 
@@ -19,15 +19,15 @@ from . import edges as E
 from . import morphology as M
 from . import preprocess as P
 
-WORK_SIDE = 640                 # köşe bulma bu boyutta çalışır (en uzun kenar); sonuç orijinal çözünürlüğe ölçeklenir
+WORK_SIDE = 640                 # köşe bulma bu boyutta çalışıyor (en uzun kenar), sonuç sonra orijinal çözünürlüğe ölçekleniyor
 
 
 class PaperNotFound(Exception):
-    """Fotoğrafta kâğıt (dörtgen) güvenilir biçimde bulunamadı."""
+    """Fotoğrafta kâğıdı (dörtgeni) güvenilir şekilde bulamadık."""
 
 
 def edge_image(small):
-    """Aşama 2'nin seçilen varsayılan zinciri: blur -> Sobel -> NMS -> Otsu -> closing. Döndürür: ikili kenar haritası."""
+    """Kenar deneylerinde seçtiğimiz varsayılan zincir: blur -> Sobel -> NMS -> Otsu -> closing. İkili kenar haritası döndürür."""
     b, _, _ = E.edge_map(small, sigma=C.EDGE_SIGMA, t=C.EDGE_THRESHOLD, relative=C.EDGE_THRESHOLD is not None,
                          nms=C.EDGE_NMS)
     if C.EDGE_CLOSING:
@@ -36,7 +36,7 @@ def edge_image(small):
 
 
 def _quad_checks(quad, shape, min_area_frac=0.10, max_area_frac=0.995, min_ratio=1.0, max_ratio=2.6):
-    """Dörtgen kâğıt olabilir mi? (alan oranı, dışbükeylik, kenar uzunluğu oranı). Döndürür: (ok, neden)."""
+    """Bu dörtgen kâğıt olabilir mi? (alan oranı, dışbükeylik, kenar uzunluğu oranı). Döndürür: (ok, neden)."""
     h, w = shape
     area = abs(K.polygon_area(quad))
     frac = area / float(h * w)
@@ -55,12 +55,12 @@ def _quad_checks(quad, shape, min_area_frac=0.10, max_area_frac=0.995, min_ratio
 
 
 def refine_corners(quad, points, band_frac=0.02, t_lo=0.10, t_hi=0.90, tol=1.5, min_points=12):
-    """Köşe inceltme: dörtgenin her kenarı için yakın kenar piksellerine doğru uydur, komşu doğruları kesiştir.
+    """Köşeleri inceltir: dörtgenin her kenarı için yakınındaki kenar piksellerine doğru uydurup komşu doğruları kesiştirir.
 
-    Neden? Zarfın en dış noktaları gürültüye/yuvarlak köşeye göre dışarı kayar. Kenarın ortasındaki yüzlerce
-    piksele uydurulan doğru çok daha kararlıdır; köşe = iki doğrunun kesişimi.
+    Neden böyle yapıyoruz? Zarfın en dış noktaları gürültü ya da yuvarlak köşe yüzünden dışarı kayabiliyor.
+    Kenarın ortasındaki yüzlerce piksele uydurduğumuz doğru çok daha kararlı; köşe de iki doğrunun kesişimi oluyor.
     quad: TL..BL sırasında (4,2); points: bileşenin tüm (x,y) pikselleri.
-    Döndürür: (corners (4,2), ayrıntı sözlüğü). Yetersiz nokta olan kenar için dörtgenin kendi kenarı kullanılır.
+    Döndürür: (corners (4,2), ayrıntı sözlüğü). Yeterli noktası olmayan kenar için dörtgenin kendi kenarını kullanıyoruz.
     """
     diag = float(np.hypot(*(quad.max(axis=0) - quad.min(axis=0))))
     band = band_frac * diag
@@ -77,14 +77,14 @@ def refine_corners(quad, points, band_frac=0.02, t_lo=0.10, t_hi=0.90, tol=1.5, 
             n = np.array([-ab[1], ab[0]]) / np.hypot(*ab)
             lines.append((n, float(n @ a)))
             used.append(0)
-    out = np.array([K.intersect_lines(lines[i - 1], lines[i]) for i in range(4)])   # köşe i = (kenar i-1) ∩ (kenar i)
+    out = np.array([K.intersect_lines(lines[i - 1], lines[i]) for i in range(4)])   # köşe i, (i-1). kenarla i. kenarın kesişimi
     return out, dict(points_per_side=used)
 
 
 def detect_paper(gray, work_side=WORK_SIDE, refine=True, n_candidates=3):
-    """Kâğıdı bulur ve ara sonuçları (görselleştirme için) döndürür.
+    """Kâğıdı bulur ve ara sonuçları da (çizim için) döndürür.
 
-    Döndürür sözlük: corners (orijinal çözünürlükte, TL,TR,BR,BL), corners_crude (zarf dörtgeni),
+    Sözlükte şunlar var: corners (orijinal çözünürlükte, TL,TR,BR,BL), corners_crude (zarf dörtgeni),
     scale (küçültme faktörü), small, edges, labels, component (seçilen etiket), hull, info.
     """
     gray = np.asarray(gray, dtype=np.float64)
@@ -134,7 +134,7 @@ def detect_paper(gray, work_side=WORK_SIDE, refine=True, n_candidates=3):
                 info.update(refined=False, refine_rejected=why or f"offset of {drift:.1f}px is too large")
         except ValueError as e:
             info.update(refined=False, refine_rejected=str(e))
-    # küçültülmüş piksel koordinatını orijinale çevir: blok ortalaması merkezi (k-1)/2 kayar
+    # küçültülmüş piksel koordinatını orijinale çeviriyoruz; blok ortalaması merkezi (k-1)/2 kaydırıyor
     scale = lambda c: c * k + (k - 1) / 2.0
     return dict(corners=scale(corners_small), corners_crude=scale(quad), scale=k, small=small, edges=edges,
                 labels=labels, component=best["label"], hull=best["hull"], quad_small=quad,
@@ -142,8 +142,8 @@ def detect_paper(gray, work_side=WORK_SIDE, refine=True, n_candidates=3):
 
 
 def find_paper_corners(gray, **kw):
-    """Fotoğraftaki kâğıdın 4 köşesi: (4,2) float64, (x,y), sıra TL, TR, BR, BL — `warp_perspective` doğrudan kullanır.
+    """Fotoğraftaki kâğıdın 4 köşesi: (4,2) float64, (x,y), sıra TL, TR, BR, BL. `warp_perspective` bunu olduğu gibi kullanıyor.
 
-    Bulamazsa PaperNotFound.
+    Bulamazsa PaperNotFound atar.
     """
     return detect_paper(gray, **kw)["corners"]

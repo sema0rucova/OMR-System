@@ -1,4 +1,4 @@
-"""Notlandırma ve okuma yolu testleri (#28). Çalıştırma: python -m tests.test_grade"""
+"""Notlandırma ve okuma testleri. Çalıştırma: python -m tests.test_grade"""
 import os
 import tempfile
 
@@ -26,7 +26,7 @@ def test_grade_counts_each_category():
     a = list(KEY)
     a[0] = "E" if KEY[0] != "E" else "A"            # yanlış
     a[1] = ""                                       # boş
-    a[2] = KEY[2] + ("A" if KEY[2] != "A" else "B")  # çoklu işaret (doğru şık dahil olsa da geçersiz)
+    a[2] = KEY[2] + ("A" if KEY[2] != "A" else "B")  # çoklu işaret (doğru şık içinde olsa bile geçersiz)
     a[3] = "".join(sorted(["A", "B"]))              # çoklu
     r = G.grade(a, _st(a))
     assert (r["correct"], r["wrong"], r["blank"], r["invalid"]) == (16, 1, 1, 2)
@@ -64,11 +64,11 @@ def test_read_sheet_reads_template_exactly_with_every_method():
 
 
 def test_read_sheet_robust_to_gain_offset_and_noise():
-    """Düşük ışık + gürültü: Otsu/yerel eşik doğru okur (sabit eşik bozulabilir)."""
+    """Düşük ışık ve gürültü: Otsu ve yerel eşik doğru okuyor (sabit eşik bozulabilir)."""
     ans = sample_answers()
     img = np.asarray(draw_sheet(ans).convert("L"), dtype=np.float64)
     rng = np.random.default_rng(0)
-    dark = np.clip(0.5 * img + 10 + rng.normal(0, 6, img.shape), 0, 255)       # 0.5 kazanç: kâğıt ≈ 138, işaret ≈ 17
+    dark = np.clip(0.5 * img + 10 + rng.normal(0, 6, img.shape), 0, 255)       # 0.5 kazanç: kâğıt yaklaşık 138, işaret yaklaşık 17
     want = ["".join(sorted(x or "")) for x in ans]
     assert G.read_sheet(dark, "otsu")[0] == want
     assert G.read_sheet(dark, "adaptive")[0] == want
@@ -80,7 +80,7 @@ def test_grade_sheet_end_to_end_on_template():
     res, got, st, M, b = G.grade_sheet(img)
     want = ["".join(sorted(x or "")) for x in ans]
     assert got == want
-    # beklenen: örnek öğrencide 3 yanlış, 1 boş, 1 çift işaret -> 15 doğru
+    # beklenen: örnek öğrencide 3 yanlış, 1 boş ve 1 çift işaret var, yani 15 doğru
     exp = G.grade(want, _st(want))
     assert res["correct"] == exp["correct"] and res["blank"] == 1 and res["invalid"] == 1
 
@@ -93,17 +93,17 @@ def test_load_ground_truth_and_compare():
             f.write("file," + ",".join(f"q{i}" for i in range(1, 21)) + ",note\n" + ",".join(row) + "\n")
         gt = G.load_ground_truth(p)
     t = gt["x"]
-    assert len(t) == 20 and t[17] == "" and t[18] == "CD" and t[19] == "B"            # harf sırası normalize
+    assert len(t) == 20 and t[17] == "" and t[18] == "CD" and t[19] == "B"            # harf sırası düzeltilmiş
     ok, acc = G.compare_with_ground_truth(["A"] * 17 + ["", "CD", "A"], t)
     assert ok[17] and ok[18] and not ok[19] and abs(acc - 19 / 20) < 1e-12
-    ok2, _ = G.compare_with_ground_truth(["A"] * 17 + ["", "DC", "B"], t)           # okuyucu sırasız verse de eşleşir
+    ok2, _ = G.compare_with_ground_truth(["A"] * 17 + ["", "DC", "B"], t)           # okuyucu harfleri sırasız verse de eşleşiyor
     assert all(ok2)
 
 
 def test_real_ground_truth_file_is_consistent():
     gt = G.load_ground_truth()
     assert len(gt) == 14 and all(len(v) == 20 for v in gt.values())
-    assert gt["sheetA_flat"] == list(C.ANSWER_KEY)                                  # A sayfası = anahtar
+    assert gt["sheetA_flat"] == list(C.ANSWER_KEY)                                  # A sayfası anahtarla aynı
     assert sum(1 for s in gt["sheetD_flat"] if len(s) > 1) == 3 and sum(1 for s in gt["sheetC_flat"] if s == "") == 3
 
 
