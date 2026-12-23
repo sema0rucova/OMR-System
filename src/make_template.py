@@ -7,11 +7,34 @@ Kullanım:  python -m src.make_template
 Çıktı:     data/template_blank.png, data/template_filled.png, data/answer_sheet.pdf
 """
 import random
+import os
 from PIL import Image, ImageDraw, ImageFont
 from . import config as C
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-FONTB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def _font_path(bold):
+    """DejaVu Sans dosyasını bulur: önce Linux yolu, sonra matplotlib'in içindeki kopya (Windows/macOS'ta da var)."""
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    yollar = [os.path.join("/usr/share/fonts/truetype/dejavu", name)]
+    try:
+        import matplotlib
+        yollar.append(os.path.join(matplotlib.get_data_path(), "fonts", "ttf", name))
+    except ImportError:
+        pass
+    for y in yollar:
+        if os.path.exists(y):
+            return y
+    return None
+
+
+def _font(size, bold=False):
+    """Yazı tipini yükler; DejaVu bulunamazsa Pillow'un varsayılan yazı tipine döner (şablonun halkaları etkilenmez)."""
+    y = _font_path(bold)
+    if y:
+        return ImageFont.truetype(y, size)
+    return ImageFont.load_default(size)
+
 
 
 def draw_sheet(answers=None, name_filled=False):
@@ -21,15 +44,15 @@ def draw_sheet(answers=None, name_filled=False):
     # kalın dış çerçeve (kontur bulma bu çerçeveyi arıyor)
     d.rectangle([6, 6, C.WARP_W - 7, C.WARP_H - 7], outline=0, width=6)
 
-    d.text((C.WARP_W // 2, 70), "CEVAP KAĞIDI", font=ImageFont.truetype(FONTB, 38), fill=0, anchor="mm")
-    f = ImageFont.truetype(FONT, 20)
+    d.text((C.WARP_W // 2, 70), "CEVAP KAĞIDI", font=_font(38, True), fill=0, anchor="mm")
+    f = _font(20)
     d.text((60, 140), "Ad Soyad: ______________________________", font=f, fill=0)
     d.text((60, 185), "Numara:   ______________________", font=f, fill=0)
     d.text((C.WARP_W - 60, 185), "Tarih: ____________", font=f, fill=0, anchor="ra")
     d.text((C.WARP_W // 2, 245), "Doğru şıkkın baloncuğunu tamamen kara kalemle doldurun.",
-           font=ImageFont.truetype(FONT, 17), fill=60, anchor="mm")
+           font=_font(17), fill=60, anchor="mm")
 
-    fh = ImageFont.truetype(FONTB, 18)
+    fh = _font(18, True)
     for q in range(C.NUM_QUESTIONS):
         cx0, cy = C.bubble_center(q, 0)
         d.text((cx0 - 40, cy), f"{q + 1}.", font=fh, fill=0, anchor="rm")
