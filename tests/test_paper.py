@@ -1,7 +1,6 @@
 """Kâğıt köşesi bulma testleri. Çalıştırma: python -m tests.test_paper"""
 import numpy as np
 
-from src import contours as K
 from src import paper as PP
 from tests.synth import make_photo
 

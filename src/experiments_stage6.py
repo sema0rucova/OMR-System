@@ -241,7 +241,7 @@ SHARP_T = 0.0
 
 
 def write_results(syn, real):
-    L = ["# Aşama 6 · Bilinear interpolasyon (#22) deney sonuçları (otomatik üretildi: `python -m src.experiments_stage6`)", ""]
+    L = ["# Aşama 6 · Bilinear interpolasyon deney sonuçları (otomatik üretildi: `python -m src.experiments_stage6`)", ""]
     L += ["## Tablo 1 · Sentetik, gerçek referanslı (düzleştirilmiş çıktı ile kusursuz şablon karşılaştırması; köşeler kusursuz)", "",
           "| fotoğraf ölçeği | eğiklik | yöntem | MAE (keskin şablon) | PSNR (dB) | MAE (3×3 yumuşak şablon, tanı) | keskinlik (Sobel; şablon=%.1f) | baloncuk ort. hatası | süre (sn) |" % SHARP_T, "|---|---|---|---|---|---|---|---|---|"]
     for r in syn:

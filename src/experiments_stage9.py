@@ -23,7 +23,6 @@ from . import bubbles as Bu
 from . import config as C
 from . import grade as G
 from . import main as M
-from . import morphology as Mo
 from . import paper as PP
 from . import preprocess as P
 
@@ -281,7 +280,6 @@ def exp_geometry(method=None):
     configs = ([("keystone", f"üst/alt genişlik = {r:.2f}", dict(width_top=r)) for r in (1.0, 0.85, 0.7, 0.55, 0.4)]
                + [("dönme", f"{a}°", dict(rot_deg=a)) for a in (0, 10, 20, 30, 45, 60, 90, 135, 180)]
                + [("kadraj", f"kâğıt kadrajın %{int(f * 100)}'i", dict(fill=f)) for f in (0.95, 0.6, 0.4, 0.3)])
-    truth = M.G.grade  # noqa: F841 (sadece okunabilirlik için)
     rows = []
     from . import make_template as MT
     true_ans = ["" if a is None else "".join(sorted(a)) for a in MT.sample_answers()]
@@ -368,7 +366,7 @@ def write_report():
     sweep = read_csv(f"{OUT}/stage9_threshold_sweep.csv")
     meth = read_csv(f"{OUT}/stage9_binarization.csv")
     stress = read_csv(f"{OUT}/stage9_stress.csv")
-    L = ["# Aşama 9 sonuçları (#29–#31): uçtan uca doğruluk, parametre duyarlılığı, zor durumlar", "",
+    L = ["# Aşama 9 sonuçları: uçtan uca doğruluk, parametre duyarlılığı, zor durumlar", "",
          "Parametre ayarı ve stres testleri aynı 14 fotoğrafla yapıldı; bağımsız test seti yok. Zaman: bu makinede (tek çekirdek, saf Python/NumPy).", "",
          "## Tablo 1 — Uçtan uca (`python -m src.main`), 14 fotoğraf", "",
          "| foto | boyut | okuma | puan (doğru) | hizalı | kayma px | süre s |", "|---|---|---|---|---|---|---|"]

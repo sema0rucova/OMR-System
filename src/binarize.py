@@ -22,7 +22,8 @@ def otsu_threshold(img, mask=None, levels=256):
     """Otsu eşiği t: piksel < t ise koyu sınıf. Sınıflar arası varyansı σ_b²(k) = (μ_T ω(k) − μ(k))² / (ω(k)(1−ω(k)))
     en büyük yapan k seçiliyor.
     mask: (H,W) bool; verilirse histogram sadece o piksellerden çıkıyor (mesela sadece cevap alanı olsun, koyu çerçeve
-    ve yazılar eşiği bozmasın). Görüntü düzse (tek gri seviye) t = o seviye + 1 dönüyor, yani hepsi aydınlık sınıf."""
+    ve yazılar eşiği bozmasın). Görüntü düzse (tek gri seviye) t = o seviye dönüyor; kural piksel < t olduğu için hiçbir piksel
+    koyu sayılmıyor, hepsi aydınlık sınıfa düşüyor (düz bir sayfada mürekkep yok; adaptive_threshold da aynı sonucu veriyor)."""
     img = np.asarray(img, dtype=np.float64)
     vals = img if mask is None else img[np.asarray(mask, dtype=bool)]
     h = histogram(vals, levels)
@@ -34,7 +35,7 @@ def otsu_threshold(img, mask=None, levels=256):
     denom = omega * (1.0 - omega)
     sigma_b = np.where(denom > 1e-12, (mu_t * omega - mu) ** 2 / np.where(denom > 1e-12, denom, 1.0), 0.0)
     if sigma_b.max() <= 0:
-        return float(np.argmax(h > 0) + 1)
+        return float(np.argmax(h > 0))             # düz görüntü: t = o seviye, hiçbir piksel < t değil
     k = float(np.argmax(sigma_b))              # eşitlikte ilk tepeyi alıyoruz
     return k + 1.0                             # ≤ k koyu sınıf  <=>  piksel < k+1
 

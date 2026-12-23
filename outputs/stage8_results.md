@@ -1,4 +1,4 @@
-# Aşama 8 · İkilileştirme, doluluk ve notlandırma (#24–#28) deney sonuçları (otomatik üretildi: `python -m src.experiments_stage8`)
+# Aşama 8 · İkilileştirme, doluluk ve notlandırma deney sonuçları (otomatik üretildi: `python -m src.experiments_stage8`)
 
 Girdi: kaba demo köşeleriyle düzleştirilmiş 14 fotoğraf (`outputs/flat/`). Doğru cevaplar `data/ground_truth.csv`. Toplam 280 soru.
 
@@ -58,7 +58,7 @@ Girdi: kaba demo köşeleriyle düzleştirilmiş 14 fotoğraf (`outputs/flat/`).
 | 0.9 | 98.6 | 98.9 | 100.0 | 99.6 | 99.6 | 99.3 | 99.3 | 98.6 | 98.6 | 98.6 | 98.6 | 98.6 |
 | 1.0 | 98.6 | 98.9 | 99.6 | 99.3 | 99.3 | 98.9 | 98.9 | 98.2 | 98.2 | 98.2 | 98.2 | 98.2 |
 
-## Tablo 5 · Hizalama hatasına dayanıklılık (kusursuz şablon sayfası, bilinen kayma; doğruluk %, boş şığın en yüksek / dolu şığın en düşük oranı)
+## Tablo 5 · Hizalama hatasına dayanıklılık (kusursuz şablon sayfası, bilinen kayma; doğruluk %, boş şıkkın en yüksek / dolu şıkkın en düşük oranı)
 
 | kayma (px) | yatay | dikey | çapraz | en kötü boş oranı | en düşük dolu oranı |
 |---|---|---|---|---|---|

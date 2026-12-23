@@ -1,4 +1,4 @@
-# Aşama 5 · Ters eşleme (#21) deney sonuçları (otomatik üretildi: `python -m src.experiments_stage5`)
+# Aşama 5 · Ters eşleme deney sonuçları (otomatik üretildi: `python -m src.experiments_stage5`)
 
 ## Tablo 1 · İleri ve ters eşleme: delik, çoklu isabet, kapsama (çıktı 850×1100)
 

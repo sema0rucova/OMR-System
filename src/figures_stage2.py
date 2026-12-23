@@ -16,8 +16,7 @@ from . import config as C
 from . import edges as E
 from . import morphology as M
 from . import preprocess as P
-from .experiments_stage2 import (OUT, load_small, run_edges, edge_density, isolated_fraction,
-                                 thick_fraction, make_synthetic)
+from .experiments_stage2 import OUT, load_small, edge_density, isolated_fraction, thick_fraction
 
 BLUE, ORANGE = "#257de0", "#f47230"
 INK, MUTED = "#191919", "#666666"

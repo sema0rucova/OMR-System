@@ -1,4 +1,4 @@
-# Aşama 6 · Bilinear interpolasyon (#22) deney sonuçları (otomatik üretildi: `python -m src.experiments_stage6`)
+# Aşama 6 · Bilinear interpolasyon deney sonuçları (otomatik üretildi: `python -m src.experiments_stage6`)
 
 ## Tablo 1 · Sentetik, gerçek referanslı (düzleştirilmiş çıktı ile kusursuz şablon karşılaştırması; köşeler kusursuz)
 

@@ -56,7 +56,7 @@ def fill_matrix(binary, frac=None):
 
 def decide(ratios, t_fill=None, rel=None):
     """Tek soru için karar.
-    ratios : 5 şığın doluluk oranı
+    ratios : 5 şıkkın doluluk oranı
     t_fill : minimum doluluk; en dolu şık bundan azsa soru boş sayılıyor
     rel    : en dolunun rel katından az dolu şıklar "işaret" sayılmıyor (hafif leke ya da silinmiş iz görmezden geliniyor)
     Döndürür (cevap, durum): ('B','ok') | ('','blank') | ('CD','multiple'). Çoklu işarette işaretli şıklar harf sırasıyla birleştirilir.

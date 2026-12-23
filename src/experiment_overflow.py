@@ -1,4 +1,4 @@
-"""Overflow experiment: how many pixels can a mark spill or shift outside its bubble before the reading breaks?
+"""Taşma deneyi: bir işaret baloncuğun dışına kaç piksel taşarsa ya da kayarsa okuma bozuluyor?
 
 Çalıştırma (proje klasöründen):  python -m src.experiment_overflow          (yaklaşık 2-3 dk)
 Çıktılar: outputs/overflow_results.csv, outputs/overflow_fig.png (altyazılı), outputs/overflow_results.md
@@ -164,7 +164,7 @@ def figure(rows, path):
 
 
 def write_md(rows, th, path):
-    def px(v):                                   # for "linew" the overflow is the line thickness; mm = px x 0.212
+    def px(v):                                   # "linew" için taşma miktarı çizginin kalınlığı; mm = px x 0.212
         return "—" if v is None else f"{v} px ({v * MM_PER_PX:.1f} mm)"
     L = ["# Overflow experiment results", "",
          "Method: blank template + synthetic mark -> the real reading pipeline (`grade.read_sheet`). Inner options B/C/D, 20 questions, ideal conditions (no camera noise).",

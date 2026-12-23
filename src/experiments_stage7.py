@@ -163,7 +163,7 @@ def write_csv(name, rows):
 
 
 def write_results(val, real):
-    L = ["# Aşama 7 · Düz görüntüyü kaydet ve şablonla hizayı kontrol et (#23) deney sonuçları (otomatik üretildi: `python -m src.experiments_stage7`)", ""]
+    L = ["# Aşama 7 · Düz görüntüyü kaydet ve şablonla hizayı kontrol et deney sonuçları (otomatik üretildi: `python -m src.experiments_stage7`)", ""]
     L += ["## Tablo 1 · Doğrulama: köşe hatası σ → ölçülen / gerçek kayma (sentetik; 3 eğiklik × denemeler ortalaması)", "",
           "| köşe hatası σ (px) | gerçek ort. kayma (px) | ölçülen ort. kayma (px) | ölçüm hatası (px) | geçerli baloncuk | 'hizalı' oranı | ölçülemeyen deneme (kayma > ±14 px) |", "|---|---|---|---|---|---|---|"]
     for s in sorted(set(r["corner_sigma"] for r in val)):

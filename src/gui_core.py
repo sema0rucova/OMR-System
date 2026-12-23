@@ -12,7 +12,6 @@ import os
 
 from PIL import Image
 
-from . import bubbles as Bu
 from . import config as C
 from . import grade as G
 from . import main as M

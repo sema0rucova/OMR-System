@@ -1,6 +1,6 @@
-# Aşama 3 sonuçları (#14–#17): kâğıt köşelerini bulma
+# Aşama 3 sonuçları: kâğıt köşelerini bulma
 
-14 fotoğraf, aynı warp + #23 hizalama ölçümü + cevap okuma. Yöntem seçimi aynı fotoğraflarda yapıldı (bağımsız test seti yok).
+14 fotoğraf, aynı warp + hizalama ölçümü + cevap okuma. Yöntem seçimi aynı fotoğraflarda yapıldı (bağımsız test seti yok).
 
 ## Tablo 1 — Yöntem karşılaştırması (14 fotoğraf)
 

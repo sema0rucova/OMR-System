@@ -1,4 +1,4 @@
-# Aşama 9 sonuçları (#29–#31): uçtan uca doğruluk, parametre duyarlılığı, zor durumlar
+# Aşama 9 sonuçları: uçtan uca doğruluk, parametre duyarlılığı, zor durumlar
 
 Parametre ayarı ve stres testleri aynı 14 fotoğrafla yapıldı; bağımsız test seti yok. Zaman: bu makinede (tek çekirdek, saf Python/NumPy).
 

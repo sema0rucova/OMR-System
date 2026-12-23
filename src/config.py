@@ -13,14 +13,14 @@ OPTIONS = "ABCDE"
 COLUMNS = 2                                   # 2 sütun x 10 soru
 ROWS_PER_COL = NUM_QUESTIONS // COLUMNS
 
-BUBBLE_R = 12                                 # bubble yarıçapı (px)
+BUBBLE_R = 12                                 # baloncuk yarıçapı (px)
 GRID_TOP = 300                                # ilk satırın y merkezi
 ROW_STEP = 62                                 # satırlar arası mesafe
 COL_X0 = [130, 495]                           # her sütunun "numara" x konumu
 OPT_X0 = 70                                   # numaradan A şıkkına uzaklık
 OPT_STEP = 52                                 # şıklar arası mesafe
 
-# Hardcoded cevap anahtarı (index = soru no - 1)
+# Koda gömülü cevap anahtarı (indeks = soru no - 1)
 ANSWER_KEY = list("BADCEABDCEEBCADBACDE")
 
 # Karar eşikleri (değerleri outputs/stage8_results.md deneylerinden seçtik)

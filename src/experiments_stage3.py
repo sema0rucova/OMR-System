@@ -42,7 +42,7 @@ INK, MUTED = "#191919", "#666666"
 BLANK = np.asarray(Image.open("data/template_blank.png").convert("L"), dtype=np.float64)
 GT = G.load_ground_truth()
 METHODS = ["kaba (uç nokta)", "zarf dörtgeni", "zarf + çizgi uydurma", "zarf + çizgi + ince hizalama"]
-METHOD_EN = {"kaba (uç nokta)": "coarse (extreme points)", "zarf dörtgeni": "hull quadrilateral", "zarf + çizgi uydurma": "hull + line fit", "zarf + çizgi + ince hizalama": "hull + line fit + fine registration"}   # legend labels (CSV keys stay as they are)
+METHOD_EN = {"kaba (uç nokta)": "coarse (extreme points)", "zarf dörtgeni": "hull quadrilateral", "zarf + çizgi uydurma": "hull + line fit", "zarf + çizgi + ince hizalama": "hull + line fit + fine registration"}   # açıklama (legend) etiketleri; CSV anahtarları olduğu gibi kalıyor
 CEN = A.all_bubble_centers()
 T_NOM = a4_paper_corners_in_sheet()
 
@@ -242,15 +242,15 @@ def fig3_compare(rows):
         a.spines[["top", "right"]].set_visible(False)
     fig.tight_layout()
     save(fig, "stage3_fig3_alignment.png",
-         "Figure 3 - Alignment of the four methods with the template (task #23 measurement; low = good). Right: median (dx, dy) offset of each photograph. "
+         "Figure 3 - Alignment of the four methods with the template (alignment measurement; low = good). Right: median (dx, dy) offset of each photograph. "
          "The corner methods (orange, blue, green) drift in the same direction (print geometry); fine registration removes it. "
          "Note: fine registration is corrected with the same measurement, so these bars are not independent evidence; the independent criterion is the answer-reading accuracy (Table 1).")
 
 
 # ==========================================================================
 def write_md(rows, summ, path, t_find, cons):
-    L = ["# Aşama 3 sonuçları (#14–#17): kâğıt köşelerini bulma", "",
-         "14 fotoğraf, aynı warp + #23 hizalama ölçümü + cevap okuma. Yöntem seçimi aynı fotoğraflarda yapıldı (bağımsız test seti yok).", "",
+    L = ["# Aşama 3 sonuçları: kâğıt köşelerini bulma", "",
+         "14 fotoğraf, aynı warp + hizalama ölçümü + cevap okuma. Yöntem seçimi aynı fotoğraflarda yapıldı (bağımsız test seti yok).", "",
          "## Tablo 1 — Yöntem karşılaştırması (14 fotoğraf)", "",
          "| Köşe yöntemi | ort. kayma (px) | medyan kayma (px) | hizalı (≤3 px, ≥%90 ≤6 px) | ≤3 px baloncuk oranı | okuma doğruluğu | tam puan |",
          "|---|---|---|---|---|---|---|"]

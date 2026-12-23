@@ -238,7 +238,7 @@ def fig3_holes(store):
     save(fig, "stage5_fig3_forward_vs_inverse.png",
          "Şekil 3. Neden ters eşleme? Aynı fotoğraf (en uzun kenarı 640 px'e küçültülmüş, kâğıt çıktıdan küçük) ve aynı H ile 850×1100 sayfa üretildi; baloncuk satırlarının büyütülmüş kırpması. "
          "Sol: ileri eşlemede atanmayan pikseller (beyaz) ızgara gibi delikler bırakıyor. Orta: ters eşlemede her piksel dolu. Sağ: deliklerin yeri (koyu mavi = delik). "
-         "Gösterimde en yakın komşu okuma kullanıldı; bilinear interpolasyon #22'de.")
+         "Gösterimde en yakın komşu okuma kullanıldı; bilinear interpolasyon sonraki aşamada.")
 
 
 def write_csv(name, rows):
@@ -247,7 +247,7 @@ def write_csv(name, rows):
 
 
 def write_results(holes, timing, real, refine):
-    L = ["# Aşama 5 · Ters eşleme (#21) deney sonuçları (otomatik üretildi: `python -m src.experiments_stage5`)", ""]
+    L = ["# Aşama 5 · Ters eşleme deney sonuçları (otomatik üretildi: `python -m src.experiments_stage5`)", ""]
     L += ["## Tablo 1 · İleri ve ters eşleme: delik, çoklu isabet, kapsama (çıktı 850×1100)", "",
           "| fotoğraf ölçeği | eğiklik | ileri: delik oranı | ileri: ≥2 isabet oranı | ters: geçersiz piksel oranı | yerel ölçek min / ort. / maks. |",
           "|---|---|---|---|---|---|"]

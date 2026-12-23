@@ -1,4 +1,4 @@
-# Aşama 7 · Düz görüntüyü kaydet ve şablonla hizayı kontrol et (#23) deney sonuçları (otomatik üretildi: `python -m src.experiments_stage7`)
+# Aşama 7 · Düz görüntüyü kaydet ve şablonla hizayı kontrol et deney sonuçları (otomatik üretildi: `python -m src.experiments_stage7`)
 
 ## Tablo 1 · Doğrulama: köşe hatası σ → ölçülen / gerçek kayma (sentetik; 3 eğiklik × denemeler ortalaması)
 

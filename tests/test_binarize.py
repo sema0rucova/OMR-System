@@ -48,7 +48,7 @@ def test_otsu_matches_bruteforce_on_random_mixtures():
 def test_otsu_constant_image_does_not_crash():
     t = B.otsu_threshold(np.full((10, 10), 120.0))
     b = B.threshold_fixed(np.full((10, 10), 120.0), t)
-    assert np.isfinite(t) and b.sum() in (0, 100)
+    assert np.isfinite(t) and b.sum() == 0             # düz görüntüde koyu piksel yok, hepsi aydınlık sınıf
 
 
 def test_otsu_mask_ignores_masked_out_pixels():

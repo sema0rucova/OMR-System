@@ -11,6 +11,8 @@ ve scipy.ndimage.label yok). Bunları sadece testlerde, sonucumuzu kontrol etmek
 
 Nokta her yerde (x=sütun, y=satır) şeklinde.
 """
+from collections import deque
+
 import numpy as np
 
 _N8 = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
@@ -41,14 +43,14 @@ def label_components(binary, connectivity=8):
             continue
         n += 1
         labels[y0, x0] = n
-        stack = [(y0, x0)]
-        while stack:
-            y, x = stack.pop()
+        queue = deque([(y0, x0)])
+        while queue:
+            y, x = queue.popleft()
             for dy, dx in nbrs:
                 yy, xx = y + dy, x + dx
                 if 0 <= yy < h and 0 <= xx < w and b[yy, xx] and not labels[yy, xx]:
                     labels[yy, xx] = n
-                    stack.append((yy, xx))
+                    queue.append((yy, xx))
     return labels, n
 
 

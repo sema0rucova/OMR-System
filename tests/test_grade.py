@@ -3,7 +3,6 @@ import os
 import tempfile
 
 import numpy as np
-from PIL import Image
 
 from src import bubbles as Bu
 from src import config as C

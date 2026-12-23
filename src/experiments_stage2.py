@@ -9,7 +9,6 @@ matplotlib'i sadece şekil çizmek için, PIL'i sadece sentetik test görüntüs
 """
 import csv
 import glob
-import math
 import os
 import time
 
@@ -36,8 +35,6 @@ def edge_density(b):
 
 def isolated_fraction(b):
     """Hiç 8-komşusu kenar olmayan (tek başına kalmış) kenar piksellerinin oranı; gürültünün göstergesi."""
-    se = M.structuring_element("square", 3)
-    n = M.dilate(b, se).astype(np.int64)
     # komşu sayısı = 3x3 toplam eksi kendisi
     h, w = b.shape
     p = np.pad(b.astype(np.int64), 1)
@@ -309,7 +306,6 @@ def exp_real_connectivity(photos, sigma=1.5):
 
 def main():
     photos = sorted(glob.glob("data/photos/*.jpg"))
-    log = []
 
     print("Deney 1: sentetik parametre taraması ...")
     g = exp_synthetic_grid()

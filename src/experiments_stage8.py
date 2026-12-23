@@ -8,7 +8,6 @@ Doğruluk: data/ground_truth.csv (elle girdiğimiz doğru cevaplar; boş = '', �
 Not: parametreleri 14 fotoğraflık test setinde seçtik (3 parametre, geniş bir plato arıyoruz); bağımsız test setimiz yok, raporda da yazıyor.
 """
 import csv
-import os
 import time
 import warnings
 
@@ -209,14 +208,14 @@ def fig2_ratios(default_kw):
         for sp in ("top", "right"): a.spines[sp].set_visible(False)
     save(fig, "stage8_fig2_fill_ratios.png",
          f"Şekil 2. Baloncuk doluluk oranları (Otsu + disk yarıçapı {default_kw.get('frac', C.FILL_DISC_FRAC)}·R). Dolu işaretlerin çoğu ≥0.7, boşlar ≈0; "
-         "iki grup arasındaki boşluk eşiğin güvenli yerini gösterir. Yarım doldurulmuş şıklar (E sayfası q7, q14: 0.33–0.53) ile kaba hizalamadan ölçüm diskine halka sızan boş şıklar (en çok 0.35) bu aralıkta kalır: karar zordur. Sızıntı doğrulandı: o şıklarda koyu pikseller diskin sağ-alt kenarında toplanıyor (#23'te ölçülen ≈(−4, −2) px kayma yönü).")
+         "iki grup arasındaki boşluk eşiğin güvenli yerini gösterir. Yarım doldurulmuş şıklar (E sayfası q7, q14: 0.33–0.53) ile kaba hizalamadan ölçüm diskine halka sızan boş şıklar (en çok 0.35) bu aralıkta kalır: karar zordur. Sızıntı doğrulandı: o şıklarda koyu pikseller diskin sağ-alt kenarında toplanıyor (hizalama ölçümünde bulunan ≈(−4, −2) px kayma yönü).")
 
 
 def fig3_sweeps(ts, fracs, rels, g1, g2):
     fig, ax = plt.subplots(1, 2, figsize=(14, 4.2))
     for a, g, ylabels, ttl, ylab in ((ax[0], g1, [f"{f}·R" for f in fracs], "A) eşik × ölçüm diski yarıçapı (rel=0.7)", "disk yarıçapı"),
                                      (ax[1], g2, [f"{r}" for r in rels], "B) eşik × rel (disk 0.6·R)", "rel")):
-        im = a.imshow(100 * g, cmap="Blues", vmin=90, vmax=100, aspect="auto")
+        a.imshow(100 * g, cmap="Blues", vmin=90, vmax=100, aspect="auto")
         a.set_xticks(range(len(ts))); a.set_xticklabels([f"{t:.2f}" for t in ts], fontsize=7, rotation=60)
         a.set_yticks(range(len(ylabels))); a.set_yticklabels(ylabels, fontsize=8)
         a.set_xlabel("minimum doluluk eşiği (t_fill)", color=MUTED); a.set_ylabel(ylab, color=MUTED); a.set_title(ttl, fontsize=9, color=INK)
@@ -233,8 +232,8 @@ def fig4_shift(rows):
     for d, col in zip(("yatay", "dikey", "çapraz"), (BLUE, ORANGE, AQUA)):
         rr = [r for r in rows if r["direction"] == d]
         ax[0].plot([r["shift"] for r in rr], [100 * r["acc"] for r in rr], "o-", color=col, label=d, markersize=4)
-        ax[1].plot([r["shift"] for r in rr], [r["blank_max_ratio"] for r in rr], "o-", color=col, label=f"{d}: boş şığın en yüksek oranı", markersize=4)
-        ax[1].plot([r["shift"] for r in rr], [r["marked_min_ratio"] for r in rr], "s--", color=col, label=f"{d}: dolu şığın en düşük oranı", markersize=4)
+        ax[1].plot([r["shift"] for r in rr], [r["blank_max_ratio"] for r in rr], "o-", color=col, label=f"{d}: boş şıkkın en yüksek oranı", markersize=4)
+        ax[1].plot([r["shift"] for r in rr], [r["marked_min_ratio"] for r in rr], "s--", color=col, label=f"{d}: dolu şıkkın en düşük oranı", markersize=4)
     t = G.C.FILL_THRESHOLD
     ax[1].axhline(t, color=INK, linestyle=":", linewidth=1)
     ax[0].set_xlabel("sayfanın bilinen kayması (px)", color=MUTED); ax[0].set_ylabel("okuma doğruluğu (%)", color=MUTED); ax[0].legend(frameon=False, fontsize=8)
@@ -272,7 +271,7 @@ def write_csv(name, rows):
 
 
 def write_results(bin_rows, ts, fracs, rels, g1, g2, graded, shift_rows, default_kw):
-    L = ["# Aşama 8 · İkilileştirme, doluluk ve notlandırma (#24–#28) deney sonuçları (otomatik üretildi: `python -m src.experiments_stage8`)", "",
+    L = ["# Aşama 8 · İkilileştirme, doluluk ve notlandırma deney sonuçları (otomatik üretildi: `python -m src.experiments_stage8`)", "",
          "Girdi: kaba demo köşeleriyle düzleştirilmiş 14 fotoğraf (`outputs/flat/`). Doğru cevaplar `data/ground_truth.csv`. Toplam 280 soru.", "",
          f"## Tablo 1 · İkilileştirme yöntemleri (disk {default_kw['frac']}·R, t_fill={default_kw['t_fill']}, rel={default_kw['rel']})", "",
          "| yöntem | doğru okunan soru | doğruluk | mükemmel okunan sayfa | yanlış-boş | yanlış-çoklu | kaçan çift işaret | yanlış harf | süre (sn/sayfa) |", "|---|---|---|---|---|---|---|---|---|"]
@@ -292,7 +291,7 @@ def write_results(bin_rows, ts, fracs, rels, g1, g2, graded, shift_rows, default
     L += ["", "## Tablo 4 · t_fill × rel (disk 0.6·R), doğruluk %", "", "| rel \\ t_fill | " + " | ".join(f"{t:.2f}" for t in ts) + " |", "|---|" + "---|" * len(ts)]
     for rl, row in zip(rels, g2):
         L.append(f"| {rl} | " + " | ".join(f"{100 * v:.1f}" for v in row) + " |")
-    L += ["", "## Tablo 5 · Hizalama hatasına dayanıklılık (kusursuz şablon sayfası, bilinen kayma; doğruluk %, boş şığın en yüksek / dolu şığın en düşük oranı)", "",
+    L += ["", "## Tablo 5 · Hizalama hatasına dayanıklılık (kusursuz şablon sayfası, bilinen kayma; doğruluk %, boş şıkkın en yüksek / dolu şıkkın en düşük oranı)", "",
           "| kayma (px) | yatay | dikey | çapraz | en kötü boş oranı | en düşük dolu oranı |", "|---|---|---|---|---|---|"]
     for s in sorted(set(r["shift"] for r in shift_rows)):
         rr = {r["direction"]: r for r in shift_rows if r["shift"] == s}
