@@ -5,7 +5,7 @@
 
 Girdi: outputs/flat/<foto>_flat.png, yani kaba demo köşeleriyle düzleştirilmiş 14 fotoğraf (gerçek köşe bulucuyla yeniden üretilebilir).
 Doğruluk: data/ground_truth.csv (elle girdiğimiz doğru cevaplar; boş = '', çift işaret = 'CD').
-Not: parametreleri 14 fotoğraflık test setinde seçtik (3 parametre, geniş bir plato arıyoruz); bağımsız test setimiz yok, raporda da yazıyor.
+Not: parametreleri 14 fotoğraflık test setinde seçtik (3 parametre, geniş bir plato arıyoruz); bağımsız test setimiz yok.
 """
 import csv
 import time

@@ -208,7 +208,7 @@ if __name__ == "__main__":
 
 
 def write_results_md():
-    """CSV'lerden rapora koyacağımız tabloları outputs/stage2_results.md içine yazar."""
+    """CSV'lerden sonuç tablolarını outputs/stage2_results.md içine yazar."""
     L = ["# Aşama 2 · Deney sonuçları (otomatik üretildi: `python -m src.figures_stage2`)", ""]
     g = [r for r in csv.DictReader(open(f"{OUT}/stage2_synthetic_grid.csv")) if r["case"] != "içerikli"]
     a = agg(g, ["sigma", "thr", "nms"], ["f1", "precision", "recall"])

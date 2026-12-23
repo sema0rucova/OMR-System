@@ -37,31 +37,30 @@ Print the sheet from `data/answer_sheet.pdf` (A4, 100 % scale, 15 mm margins), m
 The answer key lives in `src/config.py`.
 
 ## Repository layout
-| Path | What it does | Task |
-|---|---|---|
-| `src/preprocess.py` | grayscale, 2-D convolution, Gaussian blur, padding, shrink | #6–#9 |
-| `src/edges.py` | Sobel, magnitude/direction, Otsu threshold, non-maximum suppression, `edge_map` | #10–#12 |
-| `src/morphology.py` | structuring elements, dilation, erosion, opening, closing | #13 |
-| `src/contours.py` | connected components, convex hull (Andrew), best quadrilateral, line fitting | #14–#15 |
-| `src/paper.py` | `find_paper_corners` / `detect_paper` (TL, TR, BR, BL), `PaperNotFound` | #15–#17 |
-| `src/homography.py` | target rectangle, DLT 8×8 system with Hartley normalization, own Gauss solver | #18–#20 |
-| `src/warp.py` | inverse mapping, bilinear interpolation, anti-alias prefilter, `warp_perspective` | #21–#22 |
-| `src/alignment.py` | save flattened sheet, per-bubble template matching, alignment report | #23 |
-| `src/register.py` | fine registration: corrects print scale/offset from the template rings | (extra) |
-| `src/binarize.py` | fixed / Otsu / local-mean (integral image) thresholding | #24 |
-| `src/bubbles.py` | bubble ROI, fill ratio, decision rule (blank / single / multiple) | #25–#27 |
-| `src/grade.py` | answers → score, report, ground-truth comparison | #28 |
-| `src/main.py` | end-to-end command line | #29 |
-| `src/make_template.py`, `src/config.py` | answer-sheet template, geometry and all tunable parameters | – |
-| `src/experiment_overflow.py` | synthetic overflow test (growing blob, shifted mark, pen line) → `outputs/overflow_results.md/.csv/_fig.png`; known limit: with the adaptive threshold a very large blob (≈6.6 mm overflow) reads blank | extra |
-| `src/experiments_stage*.py`, `src/figures_stage2.py` | experiments → `outputs/*.csv`, `outputs/*.png`, `outputs/stage*_results.md` | #30–#31 |
-| `tests/` | 191 tests (`python -m tests.run_all`, ~2 min; no pytest needed) | – |
-| `data/` | `photos/` (14 test photos), `ground_truth.csv`, template, printable PDF | – |
-| `report/` | per-stage technical notes (drafts of the report sections) | – |
-| `INTERFACE.md` | data formats and function signatures between modules | – |
+| Path | What it does |
+|---|---|
+| `src/preprocess.py` | grayscale, 2-D convolution, Gaussian blur, padding, shrink |
+| `src/edges.py` | Sobel, magnitude/direction, Otsu threshold, non-maximum suppression, `edge_map` |
+| `src/morphology.py` | structuring elements, dilation, erosion, opening, closing |
+| `src/contours.py` | connected components, convex hull (Andrew), best quadrilateral, line fitting |
+| `src/paper.py` | `find_paper_corners` / `detect_paper` (TL, TR, BR, BL), `PaperNotFound` |
+| `src/homography.py` | target rectangle, DLT 8×8 system with Hartley normalization, own Gauss solver |
+| `src/warp.py` | inverse mapping, bilinear interpolation, anti-alias prefilter, `warp_perspective` |
+| `src/alignment.py` | save flattened sheet, per-bubble template matching, alignment report |
+| `src/register.py` | fine registration: corrects print scale/offset from the template rings |
+| `src/binarize.py` | fixed / Otsu / local-mean (integral image) thresholding |
+| `src/bubbles.py` | bubble ROI, fill ratio, decision rule (blank / single / multiple) |
+| `src/grade.py` | answers → score, report, ground-truth comparison |
+| `src/main.py` | end-to-end command line |
+| `src/make_template.py`, `src/config.py` | answer-sheet template, geometry and all tunable parameters |
+| `src/experiment_overflow.py` | synthetic overflow test (growing blob, shifted mark, pen line) → `outputs/overflow_results.md/.csv/_fig.png`; known limit: with the adaptive threshold a very large blob (≈6.6 mm overflow) reads blank |
+| `src/experiments_stage*.py`, `src/figures_stage2.py` | experiments → `outputs/*.csv`, `outputs/*.png`, `outputs/stage*_results.md` |
+| `tests/` | 191 tests (`python -m tests.run_all`, ~2 min; no pytest needed) |
+| `data/` | `photos/` (14 test photos), `ground_truth.csv`, template, printable PDF |
+| `INTERFACE.md` | data formats and function signatures between modules |
 
 Conventions: gray image = `float64 (H,W)` in 0–255; binary = `uint8` 0/1 (1 = dark); corners = `(4,2)` array of `(x=col, y=row)` in order TL, TR, BR, BL.
-Code comments and docstrings are in Turkish (team language); this README and the report are in English.
+Code comments and docstrings are in Turkish (team language); this README is in English.
 
 ## Results (14 test photos, 280 questions)
 | Check | Result |
@@ -74,7 +73,7 @@ Code comments and docstrings are in Turkish (team language); this README and the
 | Blur σ ≥ 4 px, resolution ≤ 320 px, top edge cropped out, no paper (and a covered corner in 2 of 3 photos) | clear error message, never a silent wrong score (66 stress runs: 46 correct, 20 errors, 0 silent misreads) |
 
 **Caveat:** parameters and design choices were made on the same 14 photos (no independent test set), so accuracy on new sheets may be lower.
-Details, tables and figures: `outputs/stage*_results.md`, `report/stage*_notes.md`.
+Details, tables and figures: `outputs/stage*_results.md`.
 
 ## Reproducing the experiments
 ```bash
@@ -84,11 +83,11 @@ python -m src.experiments_stage4            # homography; stage5/6/7: warp, inte
 python -m src.experiments_stage8            # binarization / fill / decision (needs outputs/flat/ from stage7)
 python -m src.experiment_overflow           # overflow test: how far can a mark spill/shift before the reading breaks (~1.5 min; outputs/overflow_*)
 python -m src.experiments_stage3            # paper corners + fine registration comparison (~75 s)
-python -m src.experiments_stage9 e2e|params|stress|geometry|report   # end-to-end, sensitivity, stress tests, report tables
+python -m src.experiments_stage9 e2e|params|stress|geometry|report   # end-to-end, sensitivity, stress tests, result tables
 ```
 Tested with Python 3.13, NumPy 2.5, Pillow 12.3, Matplotlib 3.11, SciPy 1.18 on Linux (2 vCPU, 7 GB RAM).
 
 ## External components and attribution
 - NumPy (arrays), Pillow (file I/O, drawing the printable sheet), Matplotlib (figures), SciPy (tests only).
-- No third-party OMR code or pretrained model was used. Related open-source projects (OMRChecker, PyImageSearch tutorial) were read for orientation only; see the report's related-work section.
-- Algorithms follow standard references (Gonzalez & Woods; Hartley & Zisserman; Otsu 1979; Andrew 1979); full list in the report.
+- No third-party OMR code or pretrained model was used. Related open-source projects (OMRChecker, PyImageSearch tutorial) were read for orientation only.
+- Algorithms follow standard references (Gonzalez & Woods; Hartley & Zisserman; Otsu 1979; Andrew 1979).

@@ -65,7 +65,7 @@ def choose_orientation(gray, corners, reference, accept_ncc=0.6, accept_valid=0.
 def process_gray(gray, key=None, corners=None, refine=True, method=None, reference=None, search_orientation=True, progress=None):
     """Gri fotoğraf -> sonuç sözlüğü. corners verilirse (4,2; TL,TR,BR,BL) köşe bulma adımı atlanıyor.
 
-    Sonuç: corners, rotation, flat, answers, statuses, matrix, binary, grade (dict), alignment (rapor), uncertain (soru numaraları),
+    Sonuç: corners, rotation, flat, answers, statuses, matrix, binary, grade (dict), alignment (hizalama özeti), uncertain (soru numaraları),
     warnings (metin listesi), seconds (adım süreleri).
     progress: isteğe bağlı fonksiyon; her adım başlarken progress("corners"|"orientation"|"warp"|"alignment"|"read") çağrılıyor (arayüz için).
     """

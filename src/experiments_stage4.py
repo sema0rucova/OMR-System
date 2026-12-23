@@ -4,7 +4,7 @@
 Çıktılar: outputs/stage4_*.csv, outputs/stage4_fig*.png (altyazılı), outputs/stage4_results.md
 
 Homografi kodu src/homography.py'den geliyor (elle yazdık). numpy.linalg'i sadece koşul sayısını
-raporlamak için analizde kullanıyoruz, asıl kod kullanmıyor. matplotlib sadece çizim için.
+ölçüp göstermek için analizde kullanıyoruz, asıl kod kullanmıyor. matplotlib sadece çizim için.
 """
 import csv
 import os
@@ -63,7 +63,7 @@ def exp_numerics(trials=300):
                 pts = tc[0] + rs.rand(40, 2) * tc[2]                    # sayfanın içinden rastgele noktalar
                 back = Hm.apply_homography(H, Hm.apply_homography(Hm.invert_homography(H), pts))
                 err_i.append(np.abs(back - pts).max())
-                # analiz: sistem matrisinin koşul sayısı (numpy'ı sadece burada, raporlamak için kullanıyoruz)
+                # analiz: sistem matrisinin koşul sayısı (numpy'ı sadece burada, ölçüm için kullanıyoruz)
                 if norm:
                     Ts, _ = Hm._normalization(quad); Td, _ = Hm._normalization(tc)
                     s = (np.c_[quad, np.ones(4)] @ Ts.T)[:, :2]; d = (np.c_[tc, np.ones(4)] @ Td.T)[:, :2]

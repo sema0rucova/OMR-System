@@ -5,7 +5,7 @@
     python -m src.experiments_stage9 params     # σ / closing / NMS / eşik duyarlılığı                    (~6 dk)
     python -m src.experiments_stage9 stress     # sentetik bozulmalar (gürültü, bulanıklık, ışık, ...)    (~5 dk)
     python -m src.experiments_stage9 report     # outputs/stage9_results.md + şekiller
-Not: parametre ayarını ve stres testlerini aynı 14 fotoğrafla yaptık; bağımsız test setimiz yok (raporda da yazıyor).
+Not: parametre ayarını ve stres testlerini aynı 14 fotoğrafla yaptık; bağımsız test setimiz yok.
 """
 import csv
 import glob
@@ -251,7 +251,7 @@ def exp_stress(method=None):
                 status, note = "kâğıt bulunamadı", str(e)[:80]
             except M.SheetMismatch as e:
                 status, note = "şablon eşleşmedi", str(e)[:80]
-            except Exception as e:                                  # beklenmeyen bir durum, raporda görünmeli
+            except Exception as e:                                  # beklenmeyen bir durum, sonuç tablosunda görünmeli
                 status, note = "BEKLENMEYEN HATA", f"{type(e).__name__}: {e}"[:80]
             rows.append(dict(base=base, degradation=label, status=status, read_acc=acc, exact=exact, seconds=time.time() - t, note=note))
             print("  stress", base, label, status, f"{acc:.3f}" if acc == acc else "-")
@@ -306,7 +306,7 @@ def exp_geometry(method=None):
     return rows
 
 
-# --- 4) Rapor ---
+# --- 4) Sonuç dosyası ve şekiller ---
 def save(fig, name, cap):
     fig.text(0.5, 0.0, cap, ha="center", va="top", fontsize=8, color=INK, wrap=True)
     fig.savefig(f"{OUT}/{name}", dpi=130, bbox_inches="tight")

@@ -2,7 +2,7 @@
 
 Çalıştırma (proje klasöründen):   python -m src.experiments_stage2
 Çıktılar:  outputs/stage2_*.png (altyazılı şekiller), outputs/stage2_metrics.csv,
-           outputs/stage2_results.md (rapora konacak tablolar)
+           outputs/stage2_results.md (sonuç tabloları)
 
 Kenar/morfoloji algoritmaları src/edges.py ve src/morphology.py'den gelir (elle yazıldı).
 matplotlib'i sadece şekil çizmek için, PIL'i sadece sentetik test görüntüsünü çizmek için kullanıyoruz.

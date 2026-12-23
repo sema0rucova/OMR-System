@@ -9,7 +9,7 @@ Karşılaştırılan köşe yöntemleri (aynı 14 fotoğraf, aynı warp + hizala
   C) çizgi   : B + dört kenara doğru uydur, kesiştir
   D) ince    : C + şablon halkalarıyla ince hizalama (register.py; nihai yöntem)
 Ölçüt: hizalama kontrolü (şablona göre baloncuk kayması) ve cevap okuma doğruluğu (data/ground_truth.csv).
-Not: yöntem seçimini ve eşikleri aynı 14 fotoğrafta yaptık, bağımsız bir test setimiz yok (raporda da yazıyor).
+Not: yöntem seçimini ve eşikleri aynı 14 fotoğrafta yaptık, bağımsız bir test setimiz yok.
 """
 import csv
 import glob
