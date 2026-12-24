@@ -98,7 +98,7 @@ def run_all(photos):
 
 
 def write_csv(rows, path):
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
@@ -156,11 +156,11 @@ def fig1_pipeline(photo="sheetD_right_tilt"):
     comp_img = colors[lab]
     comp_img[lab == d["component"]] = (1.0, 0.45, 0.1)
     fig, axs = plt.subplots(2, 4, figsize=(13, 7.4))
-    panel(axs[0, 0], small, "1) gray (downscaled)", vmin=0, vmax=255)
-    panel(axs[0, 1], d["edges"], "2) edge map (blur→Sobel→NMS→Otsu→closing)")
-    panel(axs[0, 2], comp_img, f"3) connected components ({int(lab.max())} parts; chosen one orange, {sizes[d['component']]} px)")
+    panel(axs[0, 0], small, "1) gray\n(downscaled)", vmin=0, vmax=255)
+    panel(axs[0, 1], d["edges"], "2) edge map\n(blur→Sobel→NMS→Otsu→closing)")
+    panel(axs[0, 2], comp_img, f"3) connected components\n({int(lab.max())} parts; chosen one orange, {sizes[d['component']]} px)")
     ax = axs[0, 3]
-    panel(ax, small, "4) convex hull (blue) and largest quadrilateral (orange)", vmin=0, vmax=255)
+    panel(ax, small, "4) convex hull (blue) and\nlargest quadrilateral (orange)", vmin=0, vmax=255)
     h = closed_poly(d["hull"])
     q = closed_poly(d["quad_small"])
     ax.plot(h[:, 0], h[:, 1], "-", color=BLUE, lw=1)
@@ -168,7 +168,7 @@ def fig1_pipeline(photo="sheetD_right_tilt"):
     ax.plot(d["hull"][:, 0], d["hull"][:, 1], ".", color=BLUE, ms=3)
     # 5) kenar piksellerine uydurduğumuz doğrular
     ax = axs[1, 0]
-    panel(ax, np.zeros_like(small), "5) lines fitted to the 4 sides (white: chosen component)")
+    panel(ax, np.zeros_like(small), "5) lines fitted to the 4 sides\n(white: chosen component)")
     pts = K.component_points(lab, d["component"])
     ax.plot(pts[:, 0], pts[:, 1], ",", color="white")
     cs = d["corners_small"]
@@ -176,18 +176,18 @@ def fig1_pipeline(photo="sheetD_right_tilt"):
     ax.plot(*closed_poly(d["quad_small"]).T, "--", color=ORANGE, lw=1)
     # 6) köşeleri fotoğrafın üstüne çiz
     ax = axs[1, 1]
-    panel(ax, small, "6) detected corners: TL, TR, BR, BL (green = line fit)", vmin=0, vmax=255)
+    panel(ax, small, "6) detected corners: TL, TR, BR, BL\n(green = line fit)", vmin=0, vmax=255)
     ax.plot(*closed_poly(cs).T, "-", color=AQUA, lw=1.2)
     for i, nm in enumerate(["TL", "TR", "BR", "BL"]):
         ax.plot(*cs[i], "o", color=AQUA, ms=5)
-        ax.annotate(nm, cs[i], color=RED, fontsize=9, xytext=(4, -4), textcoords="offset points")
+        ax.annotate(nm, cs[i], color=RED, fontsize=9, xytext=[(-16, 6), (6, 6), (6, -13), (-18, -13)][i], textcoords="offset points")   # etiketler köşe noktasına binmesin
     # 7) düzleştirilmiş sayfa
     flat = A.load_gray_png(f"{FLAT}/{photo}_flat.png")
-    panel(axs[1, 2], flat, "7) rectified page with fine registration (850×1100)", vmin=0, vmax=255)
+    panel(axs[1, 2], flat, "7) rectified page with\nfine registration (850×1100)", vmin=0, vmax=255)
     rep, off, ncc, edge = A.check_alignment(flat, BLANK)
     ax = axs[1, 3]
     cen = A.all_bubble_centers()
-    panel(ax, flat, f"8) offset from the template (arrows ×4); mean {rep['mean_px']:.1f} px", vmin=0, vmax=255)
+    panel(ax, flat, f"8) offset from the template\n(arrows ×4); mean {rep['mean_px']:.1f} px", vmin=0, vmax=255)
     ax.quiver(cen[:, 0], cen[:, 1], off[:, 0] * 4, off[:, 1] * 4, angles="xy", scale_units="xy", scale=1, color=RED, width=0.003)
     fig.tight_layout()
     save(fig, "stage3_fig1_pipeline.png",
@@ -223,12 +223,14 @@ def fig3_compare(rows):
         v = [next(r for r in rows if r["photo"] == n and r["method"] == m)["mean_px"] for n in names]
         axs[0].bar(np.arange(len(names)) + (j - 1.5) * w, v, w, color=cols[j], label=METHOD_EN[m])
     axs[0].axhline(3, color=MUTED, ls=":", lw=1)
-    axs[0].text(len(names) - 0.5, 3.1, "3 px", fontsize=7, color=MUTED, ha="right")
+    axs[0].set_xlim(-0.7, len(names) + 0.6)
+    axs[0].text(len(names) + 0.55, 3.1, "3 px", fontsize=7, color=MUTED, ha="right")   # çubukların sağındaki boşlukta
     axs[0].set_xticks(np.arange(len(names)))
     axs[0].set_xticklabels([n.replace("sheet", "") for n in names], rotation=60, ha="right", fontsize=7)
     axs[0].set_ylabel("mean bubble offset from the template (px)")
     axs[0].set_title("Alignment (low = good)", fontsize=9)
-    axs[0].legend(fontsize=7, frameon=False)
+    axs[0].set_ylim(0, 11.5)                                                              # lejant için üstte boşluk
+    axs[0].legend(fontsize=7, frameon=False, loc="upper center", ncol=2)
     for j, m in enumerate(METHODS):
         r = [x for x in rows if x["method"] == m]
         axs[1].scatter([x["global_dx"] for x in r], [x["global_dy"] for x in r], s=26, color=cols[j], label=METHOD_EN[m], alpha=0.85)
@@ -269,7 +271,7 @@ def write_md(rows, summ, path, t_find, cons):
         if r["method"] == METHODS[3]:
             L.append(f"| {r['photo']} | {r['mean_px']:.2f} | %{100 * r['frac_ok_3px']:.0f} | {r['global_dx']:+.2f} | {r['global_dy']:+.2f} | "
                      f"{'evet' if r['aligned'] else 'hayır'} | %{100 * r['read_acc']:.0f} | {r['score']} ({r['true_score']}) |")
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
 
 
