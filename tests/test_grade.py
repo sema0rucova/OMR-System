@@ -88,7 +88,7 @@ def test_load_ground_truth_and_compare():
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "gt.csv")
         row = ["x.jpg"] + ["A"] * 17 + ["", "DC", "B"] + ["note"]
-        with open(p, "w") as f:
+        with open(p, "w", encoding="utf-8") as f:
             f.write("file," + ",".join(f"q{i}" for i in range(1, 21)) + ",note\n" + ",".join(row) + "\n")
         gt = G.load_ground_truth(p)
     t = gt["x"]

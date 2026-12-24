@@ -169,7 +169,7 @@ def bars(ax, labels, a, b, la, lb, ylabel, ymax=1.12):
 
 
 def fig7_synthetic():
-    g = list(csv.DictReader(open(f"{OUT}/stage2_synthetic_grid.csv")))
+    g = list(csv.DictReader(open(f"{OUT}/stage2_synthetic_grid.csv", encoding="utf-8")))
     g = [r for r in g if r["case"] != "içerikli"]
     a = agg(g, ["sigma", "thr", "nms"], ["f1"])
     fig, axs = plt.subplots(1, 2, figsize=(13, 3.9))
@@ -184,7 +184,7 @@ def fig7_synthetic():
 
 
 def fig8_morph_scores():
-    m = list(csv.DictReader(open(f"{OUT}/stage2_synthetic_morph.csv")))
+    m = list(csv.DictReader(open(f"{OUT}/stage2_synthetic_morph.csv", encoding="utf-8")))
     a = agg(m, ["setting", "base", "variant"], ["precision", "gaps"])
     sname = [k for k in {r["setting"] for r in m} if k.startswith("gürültü")][0]
     variants = ["yok", "closing kare3", "closing kare5", "opening kare3", "dilation kare3"]
@@ -210,7 +210,7 @@ if __name__ == "__main__":
 def write_results_md():
     """CSV'lerden sonuç tablolarını outputs/stage2_results.md içine yazar."""
     L = ["# Aşama 2 · Deney sonuçları (otomatik üretildi: `python -m src.figures_stage2`)", ""]
-    g = [r for r in csv.DictReader(open(f"{OUT}/stage2_synthetic_grid.csv")) if r["case"] != "içerikli"]
+    g = [r for r in csv.DictReader(open(f"{OUT}/stage2_synthetic_grid.csv", encoding="utf-8")) if r["case"] != "içerikli"]
     a = agg(g, ["sigma", "thr", "nms"], ["f1", "precision", "recall"])
     L += ["## Tablo 1 · Sentetik görüntüler: kenar F1 (temiz + gürültülü + düşük kontrast, 9 görüntü ortalaması, tolerans 2 px)", "",
           "| σ | eşik | F1 (NMS yok) | F1 (NMS var) | precision (NMS yok) | recall (NMS yok) |", "|---|---|---|---|---|---|"]
@@ -218,7 +218,7 @@ def write_results_md():
         for thr in ["Otsu", "rel 0.1", "rel 0.2", "rel 0.3"]:
             n0, n1 = a[(s, thr, "0")], a[(s, thr, "1")]
             L.append(f"| {s} | {thr} | {n0[0]:.2f} | {n1[0]:.2f} | {n0[1]:.2f} | {n0[2]:.2f} |")
-    m = list(csv.DictReader(open(f"{OUT}/stage2_synthetic_morph.csv")))
+    m = list(csv.DictReader(open(f"{OUT}/stage2_synthetic_morph.csv", encoding="utf-8")))
     am = agg(m, ["setting", "base", "variant"], ["precision", "recall", "f1", "gaps", "isolated", "density"])
     for sname in sorted({r["setting"] for r in m}):
         L += ["", f"## Tablo 2 · Morfoloji (sentetik, {sname}; 12 görüntü ortalaması)", "",
@@ -229,25 +229,25 @@ def write_results_md():
                       "dilation kare3", "closing kare3 + opening cross3"]:
                 x = am[(sname, base, v)]
                 L.append(f"| {base} | {v} | {x[0]:.2f} | {x[1]:.2f} | {x[2]:.2f} | {x[3]:.2f} | {x[4]:.3f} | {x[5]:.3f} |")
-    r = list(csv.DictReader(open(f"{OUT}/stage2_real_metrics.csv")))
+    r = list(csv.DictReader(open(f"{OUT}/stage2_real_metrics.csv", encoding="utf-8")))
     ar = agg(r, ["sigma", "thr", "nms"], ["density", "isolated", "thick", "seconds"])
     L += ["", "## Tablo 3 · 14 gerçek fotoğraf (en uzun kenar ≤ 640 px), ortalama", "",
           "| σ | eşik | NMS | kenar yoğunluğu | tek kalan oranı | kalınlık göstergesi | süre (sn) |", "|---|---|---|---|---|---|---|"]
     for (s, thr, nms), x in ar.items():
         L.append(f"| {s} | {thr} | {'var' if nms == '1' else 'yok'} | {x[0]:.3f} | {x[1]:.4f} | {x[2]:.2f} | {x[3]:.3f} |")
-    c = list(csv.DictReader(open(f"{OUT}/stage2_real_connectivity.csv")))
+    c = list(csv.DictReader(open(f"{OUT}/stage2_real_connectivity.csv", encoding="utf-8")))
     ac = agg(c, ["variant"], ["edge_px", "largest", "n_comp20"])
     L += ["", "## Tablo 4 · Gerçek fotoğraflarda kenar haritasının bağlantılılığı (σ=1.5, Otsu; 8-komşuluk bileşenleri)", "",
           "| varyant | kenar piksel sayısı | en büyük bileşen (px) | ≥20 px bileşen sayısı |", "|---|---|---|---|"]
     for (v,), x in ac.items():
         L.append(f"| {v} | {x[0]:.0f} | {x[1]:.0f} | {x[2]:.1f} |")
-    rm = list(csv.DictReader(open(f"{OUT}/stage2_real_morph.csv")))
+    rm = list(csv.DictReader(open(f"{OUT}/stage2_real_morph.csv", encoding="utf-8")))
     arm = agg(rm, ["variant"], ["density", "isolated", "thick", "seconds"])
     L += ["", "## Tablo 5 · Gerçek fotoğraflarda morfoloji (σ=1.5, Otsu, NMS yok başlangıç haritası)", "",
           "| işlem | yoğunluk | tek kalan oranı | kalınlık göstergesi | süre (sn) |", "|---|---|---|---|---|"]
     for (v,), x in arm.items():
         L.append(f"| {v} | {x[0]:.3f} | {x[1]:.4f} | {x[2]:.2f} | {x[3]:.4f} |")
-    open(f"{OUT}/stage2_results.md", "w").write("\n".join(L) + "\n")
+    open(f"{OUT}/stage2_results.md", "w", encoding="utf-8").write("\n".join(L) + "\n")
     print("   stage2_results.md")
 
 

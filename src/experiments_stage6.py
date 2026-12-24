@@ -233,7 +233,7 @@ def fig3_accuracy(syn, real):
 
 # ==========================================================================
 def write_csv(name, rows):
-    with open(f"{OUT}/{name}", "w", newline="") as f:
+    with open(f"{OUT}/{name}", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
@@ -261,7 +261,7 @@ def write_results(syn, real):
         nat = next(r["native"] for r in real if r["photo"] == n)
         L.append(f"| {n} | {nat} | {d['nearest']:.2f} | {d['bilinear']:.2f} | {d['bilinear + ön küçültme']:.2f} |")
     L.append("")
-    open(f"{OUT}/stage6_results.md", "w").write("\n".join(L))
+    open(f"{OUT}/stage6_results.md", "w", encoding="utf-8").write("\n".join(L))
     print("   stage6_results.md")
 
 

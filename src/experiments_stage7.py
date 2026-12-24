@@ -158,7 +158,7 @@ def fig3_zoom(store, rows):
 
 
 def write_csv(name, rows):
-    with open(f"{OUT}/{name}", "w", newline="") as f:
+    with open(f"{OUT}/{name}", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
@@ -179,7 +179,7 @@ def write_results(val, real):
                  f"({r['global_dx']:+.1f}, {r['global_dy']:+.1f}) | {r['affine_resid_px']:.1f} | {'evet' if r['aligned'] else 'hayır'} |")
     L += ["", f"Özet: {sum(r['aligned'] for r in real)}/{len(real)} fotoğraf 'hizalı'; ortalama kayma {np.nanmean([r['mean_px'] for r in real]):.1f} px; "
           f"afin düzeltme sonrası ortalama kalan {np.nanmean([r['affine_resid_px'] for r in real]):.1f} px. Ölçüm süresi ≈ {np.mean([r['seconds'] for r in real]):.1f} sn/foto.", ""]
-    open(f"{OUT}/stage7_results.md", "w").write("\n".join(L))
+    open(f"{OUT}/stage7_results.md", "w", encoding="utf-8").write("\n".join(L))
     print("   stage7_results.md")
 
 

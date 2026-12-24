@@ -266,7 +266,7 @@ def fig5_overlay(default_kw, name="sheetD_flat"):
 
 # ==========================================================================
 def write_csv(name, rows):
-    with open(f"{OUT}/{name}", "w", newline="") as f:
+    with open(f"{OUT}/{name}", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
@@ -298,7 +298,7 @@ def write_results(bin_rows, ts, fracs, rels, g1, g2, graded, shift_rows, default
         L.append(f"| {s} | %{100 * rr['yatay']['acc']:.0f} | %{100 * rr['dikey']['acc']:.0f} | %{100 * rr['çapraz']['acc']:.0f} | "
                  f"{max(r['blank_max_ratio'] for r in rr.values()):.2f} | {min(r['marked_min_ratio'] for r in rr.values()):.2f} |")
     L.append("")
-    open(f"{OUT}/stage8_results.md", "w").write("\n".join(L))
+    open(f"{OUT}/stage8_results.md", "w", encoding="utf-8").write("\n".join(L))
     print("   stage8_results.md")
 
 

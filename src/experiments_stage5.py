@@ -242,7 +242,7 @@ def fig3_holes(store):
 
 
 def write_csv(name, rows):
-    with open(f"{OUT}/{name}", "w", newline="") as f:
+    with open(f"{OUT}/{name}", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
@@ -267,7 +267,7 @@ def write_results(holes, timing, real, refine):
     for r in refine:
         L.append(f"| {r['photo']} | {100 * r['hit_before']:.0f}% | {100 * r['hit_after']:.0f}% | {r['max_corner_shift_px']:.1f} |")
     L += ["", f"Ortalama isabet: {100 * np.mean([r['hit_rate'] for r in real]):.0f}% (14 fotoğraf, 100 baloncuk).", ""]
-    open(f"{OUT}/stage5_results.md", "w").write("\n".join(L))
+    open(f"{OUT}/stage5_results.md", "w", encoding="utf-8").write("\n".join(L))
     print("   stage5_results.md")
 
 

@@ -50,14 +50,14 @@ def read_acc(res, name):
 
 
 def write_csv(rows, path):
-    with open(path, "w", newline="") as f:
+    with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
 
 
 def read_csv(path):
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -415,7 +415,7 @@ def write_report():
         for r in geo:
             a = float(r["read_acc"]); c = float(r["corner_err_px"])
             L.append(f"| {r['kind']} | {r['setting']} | {r['status']} | {'%' + str(round(100 * a)) if a == a else '-'} | {'%.2f' % c if c == c else '-'} |")
-    with open(f"{OUT}/stage9_results.md", "w") as f:
+    with open(f"{OUT}/stage9_results.md", "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
     fig_stress(stress)
     fig_threshold(sweep)

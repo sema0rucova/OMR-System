@@ -309,20 +309,20 @@ def main():
 
     print("Deney 1: sentetik parametre taraması ...")
     g = exp_synthetic_grid()
-    with open(f"{OUT}/stage2_synthetic_grid.csv", "w", newline="") as f:
+    with open(f"{OUT}/stage2_synthetic_grid.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(g[0])); w.writeheader(); w.writerows(g)
 
     print("Deney 2: sentetik morfoloji ...")
     m = exp_synthetic_morph()
-    with open(f"{OUT}/stage2_synthetic_morph.csv", "w", newline="") as f:
+    with open(f"{OUT}/stage2_synthetic_morph.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(m[0])); w.writeheader(); w.writerows(m)
 
     r = exp_real_morph(photos)
-    with open(f"{OUT}/stage2_real_morph.csv", "w", newline="") as f:
+    with open(f"{OUT}/stage2_real_morph.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(r[0])); w.writeheader(); w.writerows(r)
 
     c = exp_real_connectivity(photos)
-    with open(f"{OUT}/stage2_real_connectivity.csv", "w", newline="") as f:
+    with open(f"{OUT}/stage2_real_connectivity.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(c[0])); w.writeheader(); w.writerows(c)
 
     print("Deney 3: gerçek fotoğraflar (sigma taraması) ...")
@@ -335,7 +335,7 @@ def main():
         real_rows += r
     r, _ = exp_real(photos, 2, "otsu", True)
     real_rows += r
-    with open(f"{OUT}/stage2_real_metrics.csv", "w", newline="") as f:
+    with open(f"{OUT}/stage2_real_metrics.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(real_rows[0])); w.writeheader(); w.writerows(real_rows)
     print("kaydedildi: CSV'ler")
     return g, m, real_rows

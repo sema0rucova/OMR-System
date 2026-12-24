@@ -74,7 +74,7 @@ def grade_sheet(flat, key=None, **kw):
 def load_ground_truth(path="data/ground_truth.csv"):
     """CSV'yi okur -> {foto_adı(.jpg'siz): [20 str]}; boş hücre boş cevap, 'CD' çift işaret demek."""
     gt = {}
-    with open(path, newline="") as f:
+    with open(path, newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             gt[r["file"].rsplit(".", 1)[0]] = ["".join(sorted(r[f"q{i}"].strip())) for i in range(1, C.NUM_QUESTIONS + 1)]
     return gt

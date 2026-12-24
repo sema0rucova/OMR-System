@@ -146,7 +146,7 @@ def exp_speed():
 
 
 def write_csv(name, rows):
-    with open(f"{OUT}/{name}", "w", newline="") as f:
+    with open(f"{OUT}/{name}", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 
@@ -252,7 +252,7 @@ def write_results(num, noise, aff, speed):
         L.append(f"| {r['preset']} | {r['homography_mean']:.1e} | {r['homography_max']:.1e} | {r['affine3_mean']:.1f} | "
                  f"{r['affine3_max']:.1f} | {r['affine4_mean']:.1f} | {r['affine4_max']:.1f} | {100 * r['affine4_frac_over_radius']:.0f}% |")
     L += ["", f"Süre: `compute_homography` ≈ {speed * 1e6:.0f} µs / çağrı.", ""]
-    open(f"{OUT}/stage4_results.md", "w").write("\n".join(L))
+    open(f"{OUT}/stage4_results.md", "w", encoding="utf-8").write("\n".join(L))
     print("   stage4_results.md")
 
 
