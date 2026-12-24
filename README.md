@@ -85,7 +85,7 @@ python -m src.experiment_overflow           # overflow test: how far can a mark 
 python -m src.experiments_stage3            # paper corners + fine registration comparison (~75 s)
 python -m src.experiments_stage9 e2e|params|stress|geometry|report   # end-to-end, sensitivity, stress tests, result tables
 ```
-Tested with Python 3.13, NumPy 2.5, Pillow 12.3, Matplotlib 3.11, SciPy 1.18 on Linux (2 vCPU, 7 GB RAM).
+Tested with Python 3.13, NumPy 2.5, Matplotlib 3.11 and SciPy 1.18 on Linux (Pillow 12.3; 2 vCPU, 7 GB RAM) and on Windows 10 (Pillow 13.0).
 
 ## External components and attribution
 - NumPy (arrays), Pillow (file I/O, drawing the printable sheet), Matplotlib (figures), SciPy (tests only).
